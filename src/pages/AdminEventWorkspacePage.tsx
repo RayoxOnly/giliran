@@ -1,0 +1,556 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  FileText,
+  Loader2,
+  Lock,
+  Package,
+  QrCode,
+  RefreshCw,
+  ShieldAlert,
+  Users,
+} from 'lucide-react';
+import { Logo } from '../components/Logo';
+import { RecipientsTab } from '../components/admin/RecipientsTab';
+import { WavesTab } from '../components/admin/WavesTab';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import type { Event, EventStatus, Group, Recipient, ServiceTable } from '../types/database';
+
+type WorkspaceTabId =
+  | 'recipients'
+  | 'waves'
+  | 'coupons'
+  | 'stock'
+  | 'incidents'
+  | 'audit'
+  | 'reconcile';
+
+interface TabDefinition {
+  id: WorkspaceTabId;
+  label: string;
+  subtitle: string;
+}
+
+const WORKSPACE_TABS: TabDefinition[] = [
+  {
+    id: 'recipients',
+    label: '1. Recipients',
+    subtitle: 'Add families by CSV or manual entry and organize them into community groups.',
+  },
+  {
+    id: 'waves',
+    label: '2. Waves & Tables',
+    subtitle: 'Assign arrival times and service tables so crowds stay spread out.',
+  },
+  {
+    id: 'coupons',
+    label: '3. Coupons',
+    subtitle: 'Generate, print, and reissue unique QR coupons for each registered family.',
+  },
+  {
+    id: 'stock',
+    label: '4. Stock',
+    subtitle: 'Track remaining aid packages and record any manual stock adjustments.',
+  },
+  {
+    id: 'incidents',
+    label: '5. Incidents',
+    subtitle: 'Review and resolve duplicate coupon scans, photocopies, or table conflicts.',
+  },
+  {
+    id: 'audit',
+    label: '6. Audit Logs',
+    subtitle: 'Inspect a timestamped log of every handover, scan, and admin change.',
+  },
+  {
+    id: 'reconcile',
+    label: '7. Reconcile & Close',
+    subtitle: 'Verify final package counts, export reports, and close the event safely.',
+  },
+];
+
+const TOGGLEABLE_STATUSES: { value: 'draft' | 'active' | 'closed'; label: string }[] = [
+  { value: 'draft', label: 'Draft' },
+  { value: 'active', label: 'Active' },
+  { value: 'closed', label: 'Closed' },
+];
+
+function getStatusBadge(status: EventStatus) {
+  switch (status) {
+    case 'active':
+      return {
+        label: 'Active',
+        classes: 'border-[#16A34A] bg-[#DCFCE7] text-[#166534]',
+        icon: CheckCircle2,
+      };
+    case 'ready':
+      return {
+        label: 'Ready',
+        classes: 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]',
+        icon: Clock,
+      };
+    case 'closed':
+      return {
+        label: 'Closed',
+        classes: 'border-slate-400 bg-slate-100 text-slate-800',
+        icon: Lock,
+      };
+    case 'draft':
+    default:
+      return {
+        label: 'Draft',
+        classes: 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]',
+        icon: FileText,
+      };
+  }
+}
+
+function formatEventDate(dateString: string): string {
+  const parsed = new Date(dateString);
+  if (Number.isNaN(parsed.getTime())) {
+    return dateString;
+  }
+  return parsed.toLocaleDateString('en-US', {
+    weekday: 'short',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function PlaceholderStepCard({
+  title,
+  subtitle,
+  icon: Icon,
+}: {
+  title: string;
+  subtitle: string;
+  icon: typeof QrCode;
+}) {
+  return (
+    <section className="rounded-2xl border border-slate-300 bg-white p-6 shadow-sm sm:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-[#F8FAFC] text-[#0F766E]">
+            <Icon className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">{title}</h2>
+            <p className="mt-1 text-base text-slate-600">{subtitle}</p>
+          </div>
+        </div>
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#D97706] bg-[#FEF3C7] px-3.5 py-1.5 text-sm font-bold text-[#92400E]">
+          <Clock className="h-4 w-4" aria-hidden="true" />
+          <span>Scheduled Next</span>
+        </span>
+      </div>
+
+      <div className="mt-6 rounded-xl border border-slate-300 bg-[#F8FAFC] p-5">
+        <p className="text-base text-slate-700">
+          This workspace step is ready for setup once your recipient list and arrival waves are
+          saved in Steps 1 and 2.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export function AdminEventWorkspacePage() {
+  const { eventId } = useParams<{ eventId: string }>();
+
+  const [event, setEvent] = useState<Event | null>(null);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [serviceTables, setServiceTables] = useState<ServiceTable[]>([]);
+  const [recipients, setRecipients] = useState<Recipient[]>([]);
+
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [activeTab, setActiveTab] = useState<WorkspaceTabId>('recipients');
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  const fetchWorkspaceData = useCallback(
+    async (isInitialLoad = false) => {
+      if (!eventId) {
+        setLoadError('No event ID was provided in the address.');
+        setLoading(false);
+        return;
+      }
+
+      if (!isSupabaseConfigured || !supabase) {
+        setLoadError(
+          'Supabase is not configured. Please check your environment settings and try again.'
+        );
+        setLoading(false);
+        return;
+      }
+
+      if (isInitialLoad) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
+      }
+      setLoadError(null);
+
+      try {
+        const [eventRes, groupsRes, tablesRes, recipientsRes] = await Promise.all([
+          supabase.from('events').select('*').eq('id', eventId).maybeSingle(),
+          supabase.from('groups').select('*').eq('event_id', eventId).order('name'),
+          supabase.from('service_tables').select('*').eq('event_id', eventId).order('name'),
+          supabase.from('recipients').select('*').eq('event_id', eventId).order('name'),
+        ]);
+
+        if (eventRes.error) {
+          throw new Error(eventRes.error.message);
+        }
+        if (!eventRes.data) {
+          setEvent(null);
+          setLoadError('We could not find this event. It may have been removed.');
+          return;
+        }
+        if (groupsRes.error) {
+          throw new Error(groupsRes.error.message);
+        }
+        if (tablesRes.error) {
+          throw new Error(tablesRes.error.message);
+        }
+        if (recipientsRes.error) {
+          throw new Error(recipientsRes.error.message);
+        }
+
+        setEvent(eventRes.data as Event);
+        setGroups((groupsRes.data ?? []) as Group[]);
+        setServiceTables((tablesRes.data ?? []) as ServiceTable[]);
+        setRecipients((recipientsRes.data ?? []) as Recipient[]);
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Could not load event details. Please try again.';
+        setLoadError(message);
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [eventId]
+  );
+
+  useEffect(() => {
+    void fetchWorkspaceData(true);
+  }, [fetchWorkspaceData]);
+
+  const refreshData = useCallback(async (): Promise<void> => {
+    await fetchWorkspaceData(false);
+  }, [fetchWorkspaceData]);
+
+  async function handleStatusChange(nextStatus: 'draft' | 'active' | 'closed') {
+    if (!event || !supabase || event.status === nextStatus) {
+      return;
+    }
+
+    setStatusError(null);
+    setUpdatingStatus(true);
+
+    try {
+      const { data, error } = await supabase
+        .from('events')
+        .update({ status: nextStatus })
+        .eq('id', event.id)
+        .select('*')
+        .single();
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      setEvent(data as Event);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Could not update the event status. Please try again.';
+      setStatusError(message);
+    } finally {
+      setUpdatingStatus(false);
+    }
+  }
+
+  const activeTabInfo =
+    WORKSPACE_TABS.find((tab) => tab.id === activeTab) ?? WORKSPACE_TABS[0];
+
+  const statusBadge = event ? getStatusBadge(event.status) : null;
+  const StatusBadgeIcon = statusBadge?.icon ?? Clock;
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] font-sans text-base text-slate-900">
+      <header className="border-b border-slate-300 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <Link
+                to="/admin/events"
+                aria-label="Giliran My Events"
+                className="inline-flex items-center"
+              >
+                <Logo />
+              </Link>
+
+              <Link
+                to="/admin/events"
+                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-bold text-slate-800 transition-colors hover:bg-slate-50"
+              >
+                <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                <span>My Events</span>
+              </Link>
+            </div>
+
+            {event && (
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void refreshData()}
+                  disabled={refreshing}
+                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`h-5 w-5 ${refreshing ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
+                </button>
+
+                <div
+                  role="group"
+                  aria-label="Event status"
+                  className="inline-flex rounded-xl border border-slate-300 bg-[#F8FAFC] p-1"
+                >
+                  {TOGGLEABLE_STATUSES.map((option) => {
+                    const isSelected = event.status === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => void handleStatusChange(option.value)}
+                        disabled={updatingStatus}
+                        aria-pressed={isSelected}
+                        className={`min-h-[48px] rounded-lg px-4 text-base font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                          isSelected
+                            ? 'bg-[#0F766E] text-white hover:bg-[#115E59]'
+                            : 'text-slate-700 hover:bg-white'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {event && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                    {event.name}
+                  </h1>
+                  {statusBadge && (
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-sm font-bold ${statusBadge.classes}`}
+                    >
+                      <StatusBadgeIcon className="h-4 w-4" aria-hidden="true" />
+                      <span>{statusBadge.label}</span>
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-base text-slate-600">
+                  Manage recipients, arrival waves, coupons, and handover reconciliation for this
+                  event.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 text-base text-slate-700">
+                <span className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-[#F8FAFC] px-4 py-2.5 font-semibold">
+                  <Package className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
+                  <span>{event.package_type}</span>
+                </span>
+                <span className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-[#F8FAFC] px-4 py-2.5 font-semibold">
+                  <Calendar className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
+                  <span>{formatEventDate(event.event_date)}</span>
+                </span>
+                <span className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-[#F8FAFC] px-4 py-2.5 font-semibold">
+                  <Users className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
+                  <span>{recipients.length} families</span>
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {statusError && (
+          <div
+            role="alert"
+            className="mb-6 flex items-start gap-3 rounded-xl border-2 border-[#DC2626] bg-[#FEE2E2] p-4 text-[#991B1B]"
+          >
+            <AlertCircle className="mt-0.5 h-6 w-6 shrink-0 text-[#DC2626]" aria-hidden="true" />
+            <div>
+              <p className="text-lg font-bold">Status Update Failed</p>
+              <p className="mt-1 text-base font-medium">{statusError}</p>
+            </div>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-300 bg-white px-6 py-16 text-center">
+            <Loader2 className="h-10 w-10 animate-spin text-[#0F766E]" aria-hidden="true" />
+            <p className="mt-4 text-lg font-bold text-slate-900">Loading Event Workspace</p>
+            <p className="mt-1 text-base text-slate-600">
+              Fetching your event details, groups, tables, and recipient list.
+            </p>
+          </div>
+        ) : loadError || !event ? (
+          <div
+            role="alert"
+            className="rounded-2xl border-2 border-[#DC2626] bg-[#FEE2E2] p-6 text-[#991B1B] sm:p-8"
+          >
+            <div className="flex items-start gap-3">
+              <AlertTriangle
+                className="mt-0.5 h-7 w-7 shrink-0 text-[#DC2626]"
+                aria-hidden="true"
+              />
+              <div>
+                <h2 className="text-xl font-bold">Could Not Open Event</h2>
+                <p className="mt-1 text-base font-medium">
+                  {loadError ?? 'This event could not be loaded.'}
+                </p>
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <Link
+                    to="/admin/events"
+                    className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59]"
+                  >
+                    <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                    <span>Back to My Events</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void fetchWorkspaceData(true)}
+                    className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-base font-bold text-slate-900 transition-colors hover:bg-slate-50"
+                  >
+                    <RefreshCw className="h-5 w-5" aria-hidden="true" />
+                    <span>Try Again</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            <nav aria-label="Event setup steps" className="mb-6">
+              <div
+                role="tablist"
+                aria-label="Event workspace steps"
+                className="flex flex-wrap gap-2 rounded-2xl border border-slate-300 bg-white p-2 shadow-sm"
+              >
+                {WORKSPACE_TABS.map((tab) => {
+                  const isActive = tab.id === activeTab;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      id={`tab-${tab.id}`}
+                      aria-selected={isActive}
+                      aria-controls={`panel-${tab.id}`}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`inline-flex min-h-[56px] items-center justify-center rounded-xl px-4 py-2 text-base font-bold transition-colors ${
+                        isActive
+                          ? 'bg-[#0F766E] text-white hover:bg-[#115E59]'
+                          : 'border border-transparent bg-white text-slate-700 hover:border-slate-300 hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-3 px-1 text-base text-slate-600">{activeTabInfo.subtitle}</p>
+            </nav>
+
+            <div
+              role="tabpanel"
+              id={`panel-${activeTab}`}
+              aria-labelledby={`tab-${activeTab}`}
+            >
+              {activeTab === 'recipients' && (
+                <RecipientsTab
+                  event={event}
+                  groups={groups}
+                  recipients={recipients}
+                  onRefresh={refreshData}
+                />
+              )}
+
+              {activeTab === 'waves' && (
+                <WavesTab
+                  event={event}
+                  groups={groups}
+                  serviceTables={serviceTables}
+                  onRefresh={refreshData}
+                />
+              )}
+
+              {activeTab === 'coupons' && (
+                <PlaceholderStepCard
+                  title="3. Coupons"
+                  subtitle="Generate, print, and reissue unique QR coupons for each registered family."
+                  icon={QrCode}
+                />
+              )}
+
+              {activeTab === 'stock' && (
+                <PlaceholderStepCard
+                  title="4. Stock"
+                  subtitle="Track remaining aid packages and record any manual stock adjustments."
+                  icon={Package}
+                />
+              )}
+
+              {activeTab === 'incidents' && (
+                <PlaceholderStepCard
+                  title="5. Incidents"
+                  subtitle="Review and resolve duplicate coupon scans, photocopies, or table conflicts."
+                  icon={ShieldAlert}
+                />
+              )}
+
+              {activeTab === 'audit' && (
+                <PlaceholderStepCard
+                  title="6. Audit Logs"
+                  subtitle="Inspect a timestamped log of every handover, scan, and admin change."
+                  icon={FileText}
+                />
+              )}
+
+              {activeTab === 'reconcile' && (
+                <PlaceholderStepCard
+                  title="7. Reconcile & Close"
+                  subtitle="Verify final package counts, export reports, and close the event safely."
+                  icon={ClipboardCheck}
+                />
+              )}
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

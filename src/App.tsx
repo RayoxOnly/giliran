@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminEventsPage } from './pages/AdminEventsPage';
+import { AdminEventWorkspacePage } from './pages/AdminEventWorkspacePage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 
@@ -15,6 +16,14 @@ export function App() {
           element={
             <ProtectedRoute>
               <AdminEventsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/events/:eventId"
+          element={
+            <ProtectedRoute>
+              <AdminEventWorkspacePage />
             </ProtectedRoute>
           }
         />
