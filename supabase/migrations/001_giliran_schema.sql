@@ -135,6 +135,10 @@ ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 -- Zero direct table access for anon
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
 
+-- Grant explicit table-level privileges to authenticated (RLS still enforces owner_id = auth.uid())
+GRANT SELECT, INSERT, UPDATE, DELETE ON events, service_tables, groups, recipients, tickets, incidents TO authenticated;
+GRANT SELECT ON handovers, stock_movements, audit_logs TO authenticated;
+
 -- Strictly deny direct client INSERT and UPDATE on append-only / server-managed tables
 REVOKE INSERT, UPDATE ON handovers, stock_movements, audit_logs FROM authenticated;
 
