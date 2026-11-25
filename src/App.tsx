@@ -4,6 +4,7 @@ import { AdminEventsPage } from './pages/AdminEventsPage';
 import { AdminEventWorkspacePage } from './pages/AdminEventWorkspacePage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
+import { TicketPage } from './pages/TicketPage';
 
 export function App() {
   return (
@@ -11,6 +12,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/ticket" element={<TicketPage />} />
         <Route
           path="/admin/events"
           element={

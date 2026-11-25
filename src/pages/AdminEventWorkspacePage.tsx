@@ -12,16 +12,16 @@ import {
   Loader2,
   Lock,
   Package,
-  QrCode,
   RefreshCw,
   ShieldAlert,
   Users,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
+import { CouponsTab } from '../components/admin/CouponsTab';
 import { RecipientsTab } from '../components/admin/RecipientsTab';
 import { WavesTab } from '../components/admin/WavesTab';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type { Event, EventStatus, Group, Recipient, ServiceTable } from '../types/database';
+import type { Event, EventStatus, Group, Recipient, ServiceTable, Ticket } from '../types/database';
 
 type WorkspaceTabId =
   | 'recipients'
@@ -132,7 +132,7 @@ function PlaceholderStepCard({
 }: {
   title: string;
   subtitle: string;
-  icon: typeof QrCode;
+  icon: typeof Package;
 }) {
   return (
     <section className="rounded-2xl border border-slate-300 bg-white p-6 shadow-sm sm:p-8">
@@ -169,6 +169,7 @@ export function AdminEventWorkspacePage() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [serviceTables, setServiceTables] = useState<ServiceTable[]>([]);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
+  const [tickets, setTickets] = useState<Ticket[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -202,11 +203,16 @@ export function AdminEventWorkspacePage() {
       setLoadError(null);
 
       try {
-        const [eventRes, groupsRes, tablesRes, recipientsRes] = await Promise.all([
+        const [eventRes, groupsRes, tablesRes, recipientsRes, ticketsRes] = await Promise.all([
           supabase.from('events').select('*').eq('id', eventId).maybeSingle(),
           supabase.from('groups').select('*').eq('event_id', eventId).order('name'),
           supabase.from('service_tables').select('*').eq('event_id', eventId).order('name'),
           supabase.from('recipients').select('*').eq('event_id', eventId).order('name'),
+          supabase
+            .from('tickets')
+            .select('*')
+            .eq('event_id', eventId)
+            .order('stub_number', { ascending: true }),
         ]);
 
         if (eventRes.error) {
@@ -226,11 +232,15 @@ export function AdminEventWorkspacePage() {
         if (recipientsRes.error) {
           throw new Error(recipientsRes.error.message);
         }
+        if (ticketsRes.error) {
+          throw new Error(ticketsRes.error.message);
+        }
 
         setEvent(eventRes.data as Event);
         setGroups((groupsRes.data ?? []) as Group[]);
         setServiceTables((tablesRes.data ?? []) as ServiceTable[]);
         setRecipients((recipientsRes.data ?? []) as Recipient[]);
+        setTickets((ticketsRes.data ?? []) as Ticket[]);
       } catch (err) {
         const message =
           err instanceof Error ? err.message : 'Could not load event details. Please try again.';
@@ -289,7 +299,7 @@ export function AdminEventWorkspacePage() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans text-base text-slate-900">
-      <header className="border-b border-slate-300 bg-white">
+      <header className="border-b border-slate-300 bg-white print:hidden">
         <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-4">
@@ -454,7 +464,7 @@ export function AdminEventWorkspacePage() {
           </div>
         ) : (
           <>
-            <nav aria-label="Event setup steps" className="mb-6">
+            <nav aria-label="Event setup steps" className="mb-6 print:hidden">
               <div
                 role="tablist"
                 aria-label="Event workspace steps"
@@ -509,10 +519,13 @@ export function AdminEventWorkspacePage() {
               )}
 
               {activeTab === 'coupons' && (
-                <PlaceholderStepCard
-                  title="3. Coupons"
-                  subtitle="Generate, print, and reissue unique QR coupons for each registered family."
-                  icon={QrCode}
+                <CouponsTab
+                  event={event}
+                  groups={groups}
+                  serviceTables={serviceTables}
+                  recipients={recipients}
+                  tickets={tickets}
+                  onRefresh={refreshData}
                 />
               )}
 
