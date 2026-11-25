@@ -7,6 +7,8 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  CloudOff,
+  Download,
   Keyboard,
   Loader2,
   PackageX,
@@ -16,10 +18,20 @@ import {
   ShieldAlert,
   UserCheck,
   Users,
+  WifiOff,
   X,
   XCircle,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
+import {
+  clearOfflineTableData,
+  offlineDb,
+  saveOfflineSnapshot,
+  sha256Hex,
+  type OfflineTicket,
+  type PendingHandover,
+  type SnapshotMeta,
+} from '../lib/offlineDb';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 interface AssignedGroup {
@@ -99,7 +111,30 @@ interface LookupTarget {
   code6: string | null;
 }
 
+interface SyncConflict {
+  id: string;
+  recipient_first_name: string;
+  stub_number: number;
+  code_6: string | null;
+  reason: string;
+}
+
 const QR_READER_ELEMENT_ID = 'desk-qr-reader';
+
+function isOutOfWaveNow(
+  waveStart: string | null | undefined,
+  waveEnd: string | null | undefined
+): boolean {
+  if (!waveStart || !waveEnd) return false;
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const ss = String(now.getSeconds()).padStart(2, '0');
+  const current = `${hh}:${mm}:${ss}`;
+  const start = waveStart.length === 5 ? `${waveStart}:00` : waveStart;
+  const end = waveEnd.length === 5 ? `${waveEnd}:00` : waveEnd;
+  return current < start || current > end;
+}
 
 function extractTicketTokenFromScan(rawValue: string): string {
   const trimmed = rawValue.trim();
@@ -174,7 +209,60 @@ export function DeskPage() {
   const [handoverSuccess, setHandoverSuccess] =
     useState<HandoverSuccessState | null>(null);
 
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [isOfflineMode, setIsOfflineMode] = useState<boolean>(false);
+  const [snapshotMeta, setSnapshotMeta] = useState<SnapshotMeta | null>(null);
+  const [isPreparingSnapshot, setIsPreparingSnapshot] = useState<boolean>(false);
+  const [snapshotError, setSnapshotError] = useState<string | null>(null);
+  const [pendingCount, setPendingCount] = useState<number>(0);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncConflicts, setSyncConflicts] = useState<SyncConflict[]>([]);
+  const [activeOfflineTicket, setActiveOfflineTicket] =
+    useState<OfflineTicket | null>(null);
+
   const html5QrRef = useRef<Html5Qrcode | null>(null);
+  const isSyncingRef = useRef<boolean>(false);
+
+  const isEffectivelyOffline = !isOnline || isOfflineMode;
+  const activeTableId = context?.table_id ?? snapshotMeta?.table_id ?? null;
+
+  const refreshOfflineState = useCallback(async (tableId: string | null) => {
+    try {
+      if (tableId) {
+        const [meta, count] = await Promise.all([
+          offlineDb.snapshotMeta.get(tableId),
+          offlineDb.pendingHandovers.where('table_id').equals(tableId).count(),
+        ]);
+        setSnapshotMeta(meta ?? null);
+        setPendingCount(count);
+      } else {
+        const [meta, count] = await Promise.all([
+          offlineDb.snapshotMeta.toCollection().first(),
+          offlineDb.pendingHandovers.count(),
+        ]);
+        setSnapshotMeta(meta ?? null);
+        setPendingCount(count);
+      }
+    } catch {
+      // Ignore IndexedDB read errors
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   const fetchDeskContext = useCallback(async () => {
     const client = supabase;
@@ -184,11 +272,53 @@ export function DeskPage() {
       return;
     }
 
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      try {
+        const meta = await offlineDb.snapshotMeta.toCollection().first();
+        if (meta) {
+          setContext((prev) =>
+            prev?.valid
+              ? prev
+              : {
+                  valid: true,
+                  event_id: meta.event_id,
+                  table_id: meta.table_id,
+                  table_name: meta.table_name,
+                  event_status: 'active',
+                }
+          );
+          setContextError(null);
+        }
+      } catch {
+        // Ignore offline hydration errors
+      }
+      setIsLoadingContext(false);
+      return;
+    }
+
     const { data, error } = await client.rpc('get_desk_context', {
       p_table_token: tableToken,
     });
 
     if (error) {
+      try {
+        const meta = await offlineDb.snapshotMeta.toCollection().first();
+        if (meta) {
+          setContext((prev) =>
+            prev?.valid
+              ? prev
+              : {
+                  valid: true,
+                  event_id: meta.event_id,
+                  table_id: meta.table_id,
+                  table_name: meta.table_name,
+                  event_status: 'active',
+                }
+          );
+        }
+      } catch {
+        // Ignore offline hydration errors
+      }
       setContextError('Could not load table status. Please check your connection.');
       setIsLoadingContext(false);
       return;
@@ -196,7 +326,13 @@ export function DeskPage() {
 
     setContextError(null);
     if (data && typeof data === 'object') {
-      setContext(data as DeskContext);
+      const parsedContext = data as DeskContext;
+      setContext(parsedContext);
+      if (parsedContext.event_status === 'closed' && parsedContext.table_id) {
+        await clearOfflineTableData(parsedContext.table_id);
+        setSnapshotMeta(null);
+        setPendingCount(0);
+      }
     } else {
       setContext({ valid: false });
     }
@@ -212,13 +348,175 @@ export function DeskPage() {
     }
 
     const intervalId = window.setInterval(() => {
-      void fetchDeskContext();
+      if (typeof navigator === 'undefined' || navigator.onLine) {
+        void fetchDeskContext();
+      }
     }, 30000);
 
     return () => {
       window.clearInterval(intervalId);
     };
   }, [fetchDeskContext, tableToken]);
+
+  useEffect(() => {
+    void refreshOfflineState(activeTableId);
+  }, [activeTableId, refreshOfflineState]);
+
+  const handlePrepareSnapshot = useCallback(async () => {
+    const client = supabase;
+    if (!client || !tableToken) return;
+
+    setSnapshotError(null);
+    setIsPreparingSnapshot(true);
+
+    const { data, error } = await client.rpc('get_offline_table_snapshot', {
+      p_table_token: tableToken,
+    });
+
+    if (error || !data || typeof data !== 'object') {
+      setIsPreparingSnapshot(false);
+      setSnapshotError('Could not download offline snapshot. Please check your connection.');
+      return;
+    }
+
+    const parsed = data as {
+      valid: boolean;
+      event_id?: string;
+      table_id?: string;
+      table_name?: string;
+      tickets?: Omit<OfflineTicket, 'event_id' | 'table_id'>[];
+    };
+
+    if (!parsed.valid || !parsed.table_id || !parsed.event_id) {
+      setIsPreparingSnapshot(false);
+      setSnapshotError('Offline snapshot is unavailable for this table right now.');
+      return;
+    }
+
+    try {
+      await saveOfflineSnapshot(
+        parsed.table_id,
+        parsed.event_id,
+        parsed.table_name ?? context?.table_name ?? 'Table',
+        parsed.tickets ?? []
+      );
+      await navigator.storage?.persist?.();
+      await refreshOfflineState(parsed.table_id);
+    } catch {
+      setSnapshotError('Could not save offline snapshot to this device.');
+    } finally {
+      setIsPreparingSnapshot(false);
+    }
+  }, [context?.table_name, refreshOfflineState, tableToken]);
+
+  const handleSyncPending = useCallback(async () => {
+    const client = supabase;
+    if (!client || !tableToken || !activeTableId || isSyncingRef.current) {
+      return;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return;
+    }
+
+    isSyncingRef.current = true;
+    setIsSyncing(true);
+    setSyncError(null);
+
+    try {
+      const queued = await offlineDb.pendingHandovers
+        .where('table_id')
+        .equals(activeTableId)
+        .sortBy('queued_at');
+
+      if (queued.length === 0) {
+        await refreshOfflineState(activeTableId);
+        return;
+      }
+
+      for (const item of queued) {
+        const { data, error } = await client.rpc('claim_ticket', {
+          p_table_token: item.table_token,
+          p_ticket_token: item.ticket_token,
+          p_code_6: item.code_6,
+          p_client_event_id: item.client_event_id,
+          p_collector_name: item.collector_name,
+          p_out_of_wave: item.out_of_wave,
+        });
+
+        if (error || !data || typeof data !== 'object') {
+          setSyncError(
+            'Sync paused because the server could not be reached. Remaining handovers are still saved.'
+          );
+          break;
+        }
+
+        const response = data as {
+          status: string;
+          claimed_table_name?: string | null;
+        };
+
+        if (response.status === 'SUCCESS') {
+          await offlineDb.pendingHandovers.delete(item.client_event_id);
+        } else if (response.status === 'ALREADY_CLAIMED') {
+          await client.rpc('log_offline_sync_conflict', {
+            p_table_token: tableToken,
+            p_ticket_token: item.ticket_token,
+            p_code_6: item.code_6,
+          });
+          await offlineDb.pendingHandovers.delete(item.client_event_id);
+          setSyncConflicts((prev) => [
+            ...prev,
+            {
+              id: item.client_event_id,
+              recipient_first_name: item.recipient_first_name,
+              stub_number: item.stub_number,
+              code_6: item.code_6,
+              reason: response.claimed_table_name
+                ? `Already claimed at ${response.claimed_table_name} while offline.`
+                : 'Already claimed at another table while offline.',
+            },
+          ]);
+        } else if (response.status === 'EVENT_NOT_ACTIVE') {
+          setSyncError('Event is not active yet. Pending handovers remain queued.');
+          break;
+        } else {
+          await offlineDb.pendingHandovers.delete(item.client_event_id);
+          setSyncConflicts((prev) => [
+            ...prev,
+            {
+              id: item.client_event_id,
+              recipient_first_name: item.recipient_first_name,
+              stub_number: item.stub_number,
+              code_6: item.code_6,
+              reason: `Could not sync (${response.status}). Please check with Event Admin.`,
+            },
+          ]);
+        }
+      }
+
+      const remainingCount = await offlineDb.pendingHandovers
+        .where('table_id')
+        .equals(activeTableId)
+        .count();
+
+      setPendingCount(remainingCount);
+
+      if (remainingCount === 0) {
+        await clearOfflineTableData(activeTableId);
+        setSnapshotMeta(null);
+        await fetchDeskContext();
+      }
+    } finally {
+      isSyncingRef.current = false;
+      setIsSyncing(false);
+    }
+  }, [activeTableId, fetchDeskContext, refreshOfflineState, tableToken]);
+
+  useEffect(() => {
+    if (isOnline && pendingCount > 0 && activeTableId && !isSyncingRef.current) {
+      void handleSyncPending();
+    }
+  }, [activeTableId, handleSyncPending, isOnline, pendingCount]);
 
   const stopScanner = useCallback(async () => {
     const scanner = html5QrRef.current;
@@ -242,8 +540,7 @@ export function DeskPage() {
 
   const performTicketCheck = useCallback(
     async (target: LookupTarget) => {
-      const client = supabase;
-      if (!client || !tableToken) return;
+      if (!tableToken) return;
 
       setIsChecking(true);
       setLookupError(null);
@@ -252,6 +549,75 @@ export function DeskPage() {
       setHandoverSuccess(null);
       setIsProxyCollection(false);
       setCollectorName('');
+      setActiveOfflineTicket(null);
+
+      if (isEffectivelyOffline) {
+        if (!activeTableId || !snapshotMeta) {
+          setIsChecking(false);
+          setLookupError(
+            'No offline snapshot prepared for this table. Connect to the internet and tap "Prepare Offline Snapshot".'
+          );
+          return;
+        }
+
+        try {
+          let matched: OfflineTicket | undefined;
+          if (target.ticketToken) {
+            const tokenHash = await sha256Hex(target.ticketToken);
+            matched = await offlineDb.tickets
+              .where('[table_id+token_hash]')
+              .equals([activeTableId, tokenHash])
+              .first();
+          } else if (target.code6) {
+            const upperCode = target.code6.trim().toUpperCase();
+            matched = await offlineDb.tickets
+              .where('[table_id+code_6]')
+              .equals([activeTableId, upperCode])
+              .first();
+          }
+
+          setIsChecking(false);
+          setActiveLookup(target);
+
+          if (!matched) {
+            setCheckResult({ status: 'NOT_FOUND' });
+            return;
+          }
+
+          if (matched.status === 'claimed') {
+            setCheckResult({
+              status: 'ALREADY_CLAIMED',
+              claimed_at: null,
+              claimed_table_name:
+                snapshotMeta.table_name || context?.table_name || 'This table (offline)',
+            });
+            return;
+          }
+
+          setActiveOfflineTicket(matched);
+          setCheckResult({
+            status: 'ELIGIBLE',
+            recipient_first_name: matched.recipient_first_name,
+            group_name: matched.group_name,
+            family_size: matched.family_size,
+            wave_start: matched.wave_start,
+            wave_end: matched.wave_end,
+            out_of_wave: isOutOfWaveNow(matched.wave_start, matched.wave_end),
+            stub_number: matched.stub_number,
+            code_6: matched.code_6,
+          });
+        } catch {
+          setIsChecking(false);
+          setLookupError('Could not read offline coupon data on this device.');
+        }
+        return;
+      }
+
+      const client = supabase;
+      if (!client) {
+        setIsChecking(false);
+        return;
+      }
 
       const { data, error } = await client.rpc('check_ticket_for_desk', {
         p_table_token: tableToken,
@@ -275,7 +641,13 @@ export function DeskPage() {
       setActiveLookup(target);
       setCheckResult(parsed);
     },
-    [tableToken]
+    [
+      activeTableId,
+      context?.table_name,
+      isEffectivelyOffline,
+      snapshotMeta,
+      tableToken,
+    ]
   );
 
   useEffect(() => {
@@ -353,8 +725,7 @@ export function DeskPage() {
   };
 
   const handleConfirmHandover = async () => {
-    const client = supabase;
-    if (!client || !tableToken || !activeLookup || checkResult?.status !== 'ELIGIBLE') {
+    if (!tableToken || !activeLookup || checkResult?.status !== 'ELIGIBLE') {
       return;
     }
 
@@ -367,6 +738,68 @@ export function DeskPage() {
     setCollectorError(null);
     setClaimError(null);
     setIsClaiming(true);
+
+    if (isEffectivelyOffline) {
+      if (!activeTableId || !activeOfflineTicket) {
+        setIsClaiming(false);
+        setClaimError('Offline ticket record not found. Please scan again.');
+        return;
+      }
+
+      try {
+        const clientEventId = crypto.randomUUID();
+        const queuedAt = new Date().toISOString();
+        const pendingItem: PendingHandover = {
+          client_event_id: clientEventId,
+          table_token: tableToken,
+          table_id: activeTableId,
+          ticket_token: activeLookup.ticketToken,
+          code_6: activeLookup.code6 ?? checkResult.code_6,
+          collector_name: isProxyCollection ? trimmedCollector : null,
+          out_of_wave: checkResult.out_of_wave,
+          queued_at: queuedAt,
+          recipient_first_name: checkResult.recipient_first_name,
+          stub_number: checkResult.stub_number,
+        };
+
+        await offlineDb.transaction(
+          'rw',
+          offlineDb.tickets,
+          offlineDb.pendingHandovers,
+          async () => {
+            await offlineDb.tickets.update(activeOfflineTicket.ticket_id, {
+              status: 'claimed',
+            });
+            await offlineDb.pendingHandovers.add(pendingItem);
+          }
+        );
+
+        await refreshOfflineState(activeTableId);
+        setIsClaiming(false);
+        setHandoverSuccess({
+          handover_id: clientEventId,
+          claimed_at: queuedAt,
+          recipient_first_name: checkResult.recipient_first_name,
+          group_name: checkResult.group_name,
+          stub_number: checkResult.stub_number,
+          code_6: checkResult.code_6,
+          collector_name: isProxyCollection ? trimmedCollector : null,
+          out_of_wave: checkResult.out_of_wave,
+        });
+        setCheckResult(null);
+        setActiveOfflineTicket(null);
+      } catch {
+        setIsClaiming(false);
+        setClaimError('Could not save offline handover. Please try again.');
+      }
+      return;
+    }
+
+    const client = supabase;
+    if (!client) {
+      setIsClaiming(false);
+      return;
+    }
 
     const { data, error } = await client.rpc('claim_ticket', {
       p_table_token: tableToken,
@@ -424,6 +857,7 @@ export function DeskPage() {
     setCheckResult(null);
     setHandoverSuccess(null);
     setActiveLookup(null);
+    setActiveOfflineTicket(null);
     setManualCode('');
     setLookupError(null);
     setClaimError(null);
@@ -547,7 +981,159 @@ export function DeskPage() {
       </header>
 
       <main className="flex-1 w-full max-w-xl mx-auto px-4 py-5 space-y-5">
-        {contextError && (
+        {/* Offline & Pending Sync Banner */}
+        {(pendingCount > 0 || isEffectivelyOffline) && (
+          <div className="rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 shadow-sm space-y-3">
+            <div className="flex items-start gap-3">
+              <WifiOff className="w-6 h-6 text-[#D97706] shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <p className="text-base font-bold text-amber-950">
+                  OFFLINE — {pendingCount} pending sync
+                </p>
+                <p className="text-sm text-amber-900 mt-0.5">
+                  {!isOnline
+                    ? 'Device is offline. Handovers are saved locally and will sync when internet returns.'
+                    : isOfflineMode
+                      ? 'Offline Mode is ON. Handovers are saved locally until you turn it off or sync.'
+                      : 'Saved offline handovers are waiting to sync with the server.'}
+                </p>
+              </div>
+            </div>
+
+            {syncError && (
+              <p className="text-sm font-semibold text-[#991B1B] bg-[#FEE2E2] border border-[#DC2626] rounded-xl px-3 py-2">
+                {syncError}
+              </p>
+            )}
+
+            <button
+              type="button"
+              disabled={!isOnline || isSyncing || pendingCount === 0}
+              onClick={() => void handleSyncPending()}
+              className="w-full min-h-[56px] rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-base px-5 py-3 flex items-center justify-center gap-2 transition-colors"
+            >
+              {isSyncing ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Syncing {pendingCount} handover{pendingCount === 1 ? '' : 's'}...
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="w-5 h-5" />
+                  Sync Now
+                </>
+              )}
+            </button>
+          </div>
+        )}
+
+        {/* Offline Sync Conflict Warning */}
+        {syncConflicts.length > 0 && (
+          <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 shadow-sm space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-6 h-6 text-[#DC2626] shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-base font-bold text-[#991B1B]">
+                    Offline Sync Conflict ({syncConflicts.length})
+                  </p>
+                  <p className="text-sm text-[#7F1D1D] mt-0.5">
+                    These coupons were already claimed elsewhere while this device was offline. The Event Admin has been notified.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSyncConflicts([])}
+                aria-label="Dismiss conflict warning"
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-[#991B1B] hover:bg-red-200/60"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <ul className="space-y-1.5">
+              {syncConflicts.map((conflict) => (
+                <li
+                  key={conflict.id}
+                  className="rounded-xl bg-white border border-[#DC2626]/40 px-3 py-2 text-sm text-slate-900"
+                >
+                  <span className="font-bold">{conflict.recipient_first_name}</span>{' '}
+                  <span className="font-mono text-xs text-slate-600">
+                    (Stub #{conflict.stub_number}
+                    {conflict.code_6 ? ` · ${conflict.code_6}` : ''})
+                  </span>
+                  <span className="block text-[#991B1B] font-medium mt-0.5">
+                    {conflict.reason}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Offline Snapshot & Offline Mode Controls */}
+        <section className="rounded-2xl bg-white border border-slate-300 p-4 shadow-sm space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CloudOff className="w-5 h-5 text-[#0F766E]" />
+              <span className="text-base font-bold text-slate-900">
+                Offline Resilience
+              </span>
+            </div>
+
+            {snapshotMeta && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] border border-[#16A34A] px-3 py-1 text-sm font-bold text-[#14532D]">
+                <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
+                Offline Ready: {snapshotMeta.ticket_count} tickets for{' '}
+                {snapshotMeta.table_name}
+              </span>
+            )}
+          </div>
+
+          {snapshotError && (
+            <div className="rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 text-sm font-semibold text-[#991B1B]">
+              {snapshotError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              disabled={!isOnline || isPreparingSnapshot}
+              onClick={() => void handlePrepareSnapshot()}
+              className="w-full min-h-[56px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-bold text-base px-4 py-3 flex items-center justify-center gap-2 transition-colors"
+            >
+              {isPreparingSnapshot ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Preparing...
+                </>
+              ) : (
+                <>
+                  <Download className="w-5 h-5" />
+                  Prepare Offline Snapshot
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isOfflineMode}
+              onClick={() => setIsOfflineMode((prev) => !prev)}
+              className={`w-full min-h-[56px] rounded-xl border-2 font-bold text-base px-4 py-3 flex items-center justify-center gap-2 transition-colors ${
+                isOfflineMode
+                  ? 'bg-[#FEF3C7] border-[#D97706] text-amber-950'
+                  : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+              }`}
+            >
+              <WifiOff className="w-5 h-5 shrink-0" />
+              Offline Mode: {isOfflineMode ? 'ON' : 'OFF'}
+            </button>
+          </div>
+        </section>
+
+        {contextError && !isEffectivelyOffline && (
           <div className="rounded-xl bg-[#FEF3C7] border border-[#D97706] p-4 flex items-start gap-3">
             <AlertTriangle className="w-6 h-6 text-[#D97706] shrink-0 mt-0.5" />
             <p className="text-base font-medium text-amber-950">{contextError}</p>
