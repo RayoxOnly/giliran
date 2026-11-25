@@ -1,11 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Calculator,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
+  KeyRound,
+  Link2,
   RefreshCw,
   Save,
+  ShieldOff,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -75,6 +80,62 @@ function buildInitialDrafts(groups: Group[]): Record<string, GroupDraft> {
   return drafts;
 }
 
+function getTableLinksStorageKey(eventId: string): string {
+  return `giliran_table_links_${eventId}`;
+}
+
+function readStoredTableLinks(eventId: string): Record<string, string> {
+  try {
+    const raw = window.sessionStorage.getItem(getTableLinksStorageKey(eventId));
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {};
+    }
+    const result: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'string' && value.trim()) {
+        result[key] = value;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredTableLinks(
+  eventId: string,
+  links: Record<string, string>,
+): void {
+  try {
+    const key = getTableLinksStorageKey(eventId);
+    if (Object.keys(links).length === 0) {
+      window.sessionStorage.removeItem(key);
+    } else {
+      window.sessionStorage.setItem(key, JSON.stringify(links));
+    }
+  } catch {
+    // Ignore sessionStorage errors in restricted browser contexts
+  }
+}
+
+function extractRawToken(data: unknown): string | null {
+  if (typeof data === 'string' && data.trim()) {
+    return data.trim();
+  }
+  if (Array.isArray(data) && data.length > 0) {
+    return extractRawToken(data[0]);
+  }
+  if (data && typeof data === 'object' && 'raw_token' in data) {
+    const token = (data as { raw_token?: unknown }).raw_token;
+    if (typeof token === 'string' && token.trim()) {
+      return token.trim();
+    }
+  }
+  return null;
+}
+
 export function WavesTab({
   event,
   groups,
@@ -94,6 +155,19 @@ export function WavesTab({
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+  const [tableTokens, setTableTokens] = useState<Record<string, string>>(() =>
+    readStoredTableLinks(event.id),
+  );
+  const [busyTableAction, setBusyTableAction] = useState<{
+    tableId: string;
+    action: 'generate' | 'revoke';
+  } | null>(null);
+  const [copiedTableId, setCopiedTableId] = useState<string | null>(null);
+  const [linkFeedback, setLinkFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const copyTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     setUtilizationInput(String(clampUtilization(event.utilization_factor ?? 0.8)));
@@ -102,6 +176,20 @@ export function WavesTab({
   useEffect(() => {
     setDrafts(buildInitialDrafts(groups));
   }, [groups]);
+
+  useEffect(() => {
+    setTableTokens(readStoredTableLinks(event.id));
+    setLinkFeedback(null);
+    setCopiedTableId(null);
+  }, [event.id]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const parsedUtil = Number(utilizationInput);
   const isUtilValid =
@@ -317,6 +405,126 @@ export function WavesTab({
       });
     } finally {
       setIsSavingSchedule(false);
+    }
+  };
+
+  const handleGenerateDeskLink = async (table: ServiceTable) => {
+    if (!supabase) {
+      setLinkFeedback({
+        type: 'error',
+        message: 'Database connection is not configured.',
+      });
+      return;
+    }
+
+    setBusyTableAction({ tableId: table.id, action: 'generate' });
+    setLinkFeedback(null);
+
+    try {
+      const { data, error } = await supabase.rpc('rotate_table_link', {
+        p_table_id: table.id,
+      });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      const rawToken = extractRawToken(data);
+      if (!rawToken) {
+        throw new Error('Server did not return a desk link token.');
+      }
+
+      setTableTokens((prev) => {
+        const next = { ...prev, [table.id]: rawToken };
+        writeStoredTableLinks(event.id, next);
+        return next;
+      });
+
+      await onRefresh();
+      setLinkFeedback({
+        type: 'success',
+        message: `Desk link generated for ${table.name}.`,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to generate desk link.';
+      setLinkFeedback({
+        type: 'error',
+        message,
+      });
+    } finally {
+      setBusyTableAction(null);
+    }
+  };
+
+  const handleCopyDeskLink = async (tableId: string, url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedTableId(tableId);
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+      copyTimeoutRef.current = window.setTimeout(() => {
+        setCopiedTableId((current) => (current === tableId ? null : current));
+      }, 2000);
+    } catch {
+      setLinkFeedback({
+        type: 'error',
+        message: 'Could not copy link to clipboard. Please copy the URL manually.',
+      });
+    }
+  };
+
+  const handleRevokeDeskLink = async (table: ServiceTable) => {
+    if (!supabase) {
+      setLinkFeedback({
+        type: 'error',
+        message: 'Database connection is not configured.',
+      });
+      return;
+    }
+
+    setBusyTableAction({ tableId: table.id, action: 'revoke' });
+    setLinkFeedback(null);
+
+    try {
+      const { error } = await supabase
+        .from('service_tables')
+        .update({
+          link_status: 'revoked',
+          link_token_hash: null,
+        })
+        .eq('id', table.id);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      setTableTokens((prev) => {
+        const next = { ...prev };
+        delete next[table.id];
+        writeStoredTableLinks(event.id, next);
+        return next;
+      });
+
+      if (copiedTableId === table.id) {
+        setCopiedTableId(null);
+      }
+
+      await onRefresh();
+      setLinkFeedback({
+        type: 'success',
+        message: `Desk link revoked for ${table.name}.`,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to revoke desk link.';
+      setLinkFeedback({
+        type: 'error',
+        message,
+      });
+    } finally {
+      setBusyTableAction(null);
     }
   };
 
@@ -703,6 +911,171 @@ export function WavesTab({
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+      </div>
+
+      {/* Staff Desk Links */}
+      <div className="rounded-xl border border-slate-300 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex flex-col gap-1 border-b border-slate-200 pb-4">
+          <div className="flex items-center gap-2">
+            <Link2 className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
+            <h3 className="text-lg font-bold text-slate-900">
+              Staff Desk Links ({serviceTables.length})
+            </h3>
+          </div>
+          <p className="text-base text-slate-700">
+            Generate a private link for each table so volunteers can open their
+            desk scanner without logging in, and revoke it anytime.
+          </p>
+        </div>
+
+        {linkFeedback && (
+          <div
+            role="status"
+            className={`mb-4 flex items-center gap-3 rounded-lg border px-4 py-3 text-base font-medium ${
+              linkFeedback.type === 'error'
+                ? 'border-red-300 bg-[#FEE2E2] text-[#DC2626]'
+                : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+            }`}
+          >
+            {linkFeedback.type === 'error' ? (
+              <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+            )}
+            <span>{linkFeedback.message}</span>
+          </div>
+        )}
+
+        {serviceTables.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 p-8 text-center text-slate-600">
+            <Link2 className="h-8 w-8 text-slate-400" aria-hidden="true" />
+            <p className="text-base font-medium text-slate-700">
+              No service tables configured yet.
+            </p>
+            <p className="text-sm text-slate-500">
+              Add service tables to this event to generate staff desk links.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {serviceTables.map((table) => {
+              const rawToken = tableTokens[table.id];
+              const isActive = table.link_status === 'active';
+              const isBusy = busyTableAction?.tableId === table.id;
+              const isGenerating =
+                isBusy && busyTableAction?.action === 'generate';
+              const isRevoking = isBusy && busyTableAction?.action === 'revoke';
+              const deskUrl =
+                isActive && rawToken
+                  ? `${window.location.origin}/desk?t=${rawToken}`
+                  : null;
+              const isCopied = copiedTableId === table.id;
+
+              return (
+                <div
+                  key={table.id}
+                  className="rounded-lg border border-slate-200 bg-slate-50/70 p-4"
+                >
+                  <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-lg font-bold text-slate-900">
+                        {table.name}
+                      </span>
+                      {isActive ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">
+                          <CheckCircle2
+                            className="h-4 w-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                          Active
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-3 py-1 text-sm font-semibold text-[#DC2626]">
+                          <ShieldOff
+                            className="h-4 w-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                          Revoked
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        onClick={() => handleGenerateDeskLink(table)}
+                        disabled={isBusy}
+                        className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {isGenerating ? (
+                          <RefreshCw
+                            className="h-5 w-5 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <KeyRound className="h-5 w-5" aria-hidden="true" />
+                        )}
+                        Generate Desk Link
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRevokeDeskLink(table)}
+                        disabled={isBusy || !isActive}
+                        className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-5 py-3 text-base font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {isRevoking ? (
+                          <RefreshCw
+                            className="h-5 w-5 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <ShieldOff className="h-5 w-5" aria-hidden="true" />
+                        )}
+                        Revoke Link
+                      </button>
+                    </div>
+                  </div>
+
+                  {deskUrl ? (
+                    <div className="mt-4 flex flex-col gap-3 rounded-lg border border-slate-300 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0 flex-1 overflow-x-auto">
+                        <code className="block break-all font-['JetBrains_Mono',monospace] text-sm text-slate-800">
+                          {deskUrl}
+                        </code>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyDeskLink(table.id, deskUrl)}
+                        className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-lg border border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] transition-colors hover:bg-teal-50"
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check className="h-5 w-5" aria-hidden="true" />
+                            Copied!
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-5 w-5" aria-hidden="true" />
+                            Copy Link
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  ) : isActive ? (
+                    <p className="mt-3 text-sm text-slate-600">
+                      Link is active. Click{' '}
+                      <span className="font-semibold text-slate-800">
+                        Generate Desk Link
+                      </span>{' '}
+                      to rotate and reveal a new URL for this session.
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
