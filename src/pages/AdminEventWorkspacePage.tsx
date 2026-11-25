@@ -6,22 +6,34 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
-  ClipboardCheck,
   Clock,
   FileText,
   Loader2,
   Lock,
   Package,
   RefreshCw,
-  ShieldAlert,
   Users,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
+import { AuditLogsTab } from '../components/admin/AuditLogsTab';
 import { CouponsTab } from '../components/admin/CouponsTab';
+import { IncidentsTab } from '../components/admin/IncidentsTab';
 import { RecipientsTab } from '../components/admin/RecipientsTab';
+import { ReconcileTab } from '../components/admin/ReconcileTab';
+import { StockTab } from '../components/admin/StockTab';
 import { WavesTab } from '../components/admin/WavesTab';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type { Event, EventStatus, Group, Recipient, ServiceTable, Ticket } from '../types/database';
+import type {
+  AuditLog,
+  Event,
+  EventStatus,
+  Group,
+  Handover,
+  Incident,
+  Recipient,
+  ServiceTable,
+  Ticket,
+} from '../types/database';
 
 type WorkspaceTabId =
   | 'recipients'
@@ -125,43 +137,6 @@ function formatEventDate(dateString: string): string {
   });
 }
 
-function PlaceholderStepCard({
-  title,
-  subtitle,
-  icon: Icon,
-}: {
-  title: string;
-  subtitle: string;
-  icon: typeof Package;
-}) {
-  return (
-    <section className="rounded-2xl border border-slate-300 bg-white p-6 shadow-sm sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-[#F8FAFC] text-[#0F766E]">
-            <Icon className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">{title}</h2>
-            <p className="mt-1 text-base text-slate-600">{subtitle}</p>
-          </div>
-        </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#D97706] bg-[#FEF3C7] px-3.5 py-1.5 text-sm font-bold text-[#92400E]">
-          <Clock className="h-4 w-4" aria-hidden="true" />
-          <span>Scheduled Next</span>
-        </span>
-      </div>
-
-      <div className="mt-6 rounded-xl border border-slate-300 bg-[#F8FAFC] p-5">
-        <p className="text-base text-slate-700">
-          This workspace step is ready for setup once your recipient list and arrival waves are
-          saved in Steps 1 and 2.
-        </p>
-      </div>
-    </section>
-  );
-}
-
 export function AdminEventWorkspacePage() {
   const { eventId } = useParams<{ eventId: string }>();
 
@@ -170,6 +145,9 @@ export function AdminEventWorkspacePage() {
   const [serviceTables, setServiceTables] = useState<ServiceTable[]>([]);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [handovers, setHandovers] = useState<Handover[]>([]);
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -203,7 +181,16 @@ export function AdminEventWorkspacePage() {
       setLoadError(null);
 
       try {
-        const [eventRes, groupsRes, tablesRes, recipientsRes, ticketsRes] = await Promise.all([
+        const [
+          eventRes,
+          groupsRes,
+          tablesRes,
+          recipientsRes,
+          ticketsRes,
+          handoversRes,
+          incidentsRes,
+          auditLogsRes,
+        ] = await Promise.all([
           supabase.from('events').select('*').eq('id', eventId).maybeSingle(),
           supabase.from('groups').select('*').eq('event_id', eventId).order('name'),
           supabase.from('service_tables').select('*').eq('event_id', eventId).order('name'),
@@ -213,6 +200,21 @@ export function AdminEventWorkspacePage() {
             .select('*')
             .eq('event_id', eventId)
             .order('stub_number', { ascending: true }),
+          supabase
+            .from('handovers')
+            .select('*')
+            .eq('event_id', eventId)
+            .order('claimed_at', { ascending: false }),
+          supabase
+            .from('incidents')
+            .select('*')
+            .eq('event_id', eventId)
+            .order('created_at', { ascending: false }),
+          supabase
+            .from('audit_logs')
+            .select('*')
+            .eq('event_id', eventId)
+            .order('created_at', { ascending: false }),
         ]);
 
         if (eventRes.error) {
@@ -235,12 +237,24 @@ export function AdminEventWorkspacePage() {
         if (ticketsRes.error) {
           throw new Error(ticketsRes.error.message);
         }
+        if (handoversRes.error) {
+          throw new Error(handoversRes.error.message);
+        }
+        if (incidentsRes.error) {
+          throw new Error(incidentsRes.error.message);
+        }
+        if (auditLogsRes.error) {
+          throw new Error(auditLogsRes.error.message);
+        }
 
         setEvent(eventRes.data as Event);
         setGroups((groupsRes.data ?? []) as Group[]);
         setServiceTables((tablesRes.data ?? []) as ServiceTable[]);
         setRecipients((recipientsRes.data ?? []) as Recipient[]);
         setTickets((ticketsRes.data ?? []) as Ticket[]);
+        setHandovers((handoversRes.data ?? []) as Handover[]);
+        setIncidents((incidentsRes.data ?? []) as Incident[]);
+        setAuditLogs((auditLogsRes.data ?? []) as AuditLog[]);
       } catch (err) {
         const message =
           err instanceof Error ? err.message : 'Could not load event details. Please try again.';
@@ -530,34 +544,39 @@ export function AdminEventWorkspacePage() {
               )}
 
               {activeTab === 'stock' && (
-                <PlaceholderStepCard
-                  title="4. Stock"
-                  subtitle="Track remaining aid packages and record any manual stock adjustments."
-                  icon={Package}
+                <StockTab
+                  event={event}
+                  groups={groups}
+                  recipients={recipients}
+                  tickets={tickets}
+                  handovers={handovers}
+                  onRefresh={refreshData}
                 />
               )}
 
               {activeTab === 'incidents' && (
-                <PlaceholderStepCard
-                  title="5. Incidents"
-                  subtitle="Review and resolve duplicate coupon scans, photocopies, or table conflicts."
-                  icon={ShieldAlert}
+                <IncidentsTab
+                  event={event}
+                  tickets={tickets}
+                  recipients={recipients}
+                  incidents={incidents}
+                  onRefresh={refreshData}
                 />
               )}
 
               {activeTab === 'audit' && (
-                <PlaceholderStepCard
-                  title="6. Audit Logs"
-                  subtitle="Inspect a timestamped log of every handover, scan, and admin change."
-                  icon={FileText}
-                />
+                <AuditLogsTab auditLogs={auditLogs} serviceTables={serviceTables} />
               )}
 
               {activeTab === 'reconcile' && (
-                <PlaceholderStepCard
-                  title="7. Reconcile & Close"
-                  subtitle="Verify final package counts, export reports, and close the event safely."
-                  icon={ClipboardCheck}
+                <ReconcileTab
+                  event={event}
+                  serviceTables={serviceTables}
+                  tickets={tickets}
+                  handovers={handovers}
+                  incidents={incidents}
+                  auditLogs={auditLogs}
+                  onRefresh={refreshData}
                 />
               )}
             </div>

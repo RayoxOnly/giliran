@@ -45,6 +45,8 @@ interface SessionTokenEntry {
   stub_number: number;
 }
 
+type ReissuedTicketPayload = SessionTokenEntry;
+
 type SessionTokenMap = Record<string, SessionTokenEntry>;
 
 function getSessionStorageKey(eventId: string): string {
@@ -239,16 +241,18 @@ export function CouponsTab({
 
   const mergeGeneratedTokens = (rows: GeneratedTicketRow[]): number => {
     if (rows.length === 0) return 0;
-    const next: SessionTokenMap = { ...rawTokensByRecipient };
-    for (const row of rows) {
-      next[row.recipient_id] = {
-        raw_token: row.raw_token,
-        code_6: row.code_6,
-        stub_number: row.stub_number,
-      };
-    }
-    setRawTokensByRecipient(next);
-    saveSessionTokens(event.id, next);
+    setRawTokensByRecipient((prev) => {
+      const next: SessionTokenMap = { ...prev };
+      for (const row of rows) {
+        next[row.recipient_id] = {
+          raw_token: row.raw_token,
+          code_6: row.code_6,
+          stub_number: row.stub_number,
+        };
+      }
+      saveSessionTokens(event.id, next);
+      return next;
+    });
     return rows.length;
   };
 
@@ -295,10 +299,7 @@ export function CouponsTab({
     }
   };
 
-  const handleReissue = async (
-    recipient: Recipient,
-    currentTicket: Ticket | undefined,
-  ): Promise<void> => {
+  const handleReissue = async (recipient: Recipient): Promise<void> => {
     if (!supabase) {
       setFeedback({
         type: 'error',
@@ -310,26 +311,36 @@ export function CouponsTab({
     setReissuingRecipientId(recipient.id);
     setFeedback(null);
     try {
-      if (currentTicket && currentTicket.status === 'active') {
-        const { error: revokeError } = await supabase
-          .from('tickets')
-          .update({ status: 'revoked' })
-          .eq('id', currentTicket.id);
-        if (revokeError) {
-          throw revokeError;
-        }
-      }
-
       const { data, error: rpcError } = await supabase.rpc(
-        'generate_event_tickets',
-        { p_event_id: event.id },
+        'reissue_recipient_ticket',
+        { p_recipient_id: recipient.id },
       );
       if (rpcError) {
         throw rpcError;
       }
 
-      const generated = (data ?? []) as GeneratedTicketRow[];
-      mergeGeneratedTokens(generated);
+      const payload = (Array.isArray(data) ? data[0] : data) as
+        | Partial<ReissuedTicketPayload>
+        | null
+        | undefined;
+
+      if (
+        !payload ||
+        typeof payload.raw_token !== 'string' ||
+        typeof payload.code_6 !== 'string' ||
+        typeof payload.stub_number !== 'number'
+      ) {
+        throw new Error('Reissue did not return replacement coupon credentials.');
+      }
+
+      mergeGeneratedTokens([
+        {
+          recipient_id: recipient.id,
+          raw_token: payload.raw_token,
+          code_6: payload.code_6,
+          stub_number: payload.stub_number,
+        },
+      ]);
       await onRefresh();
 
       setFeedback({
@@ -640,9 +651,7 @@ export function CouponsTab({
                               {ticket && ticket.status !== 'claimed' && (
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    handleReissue(recipient, ticket)
-                                  }
+                                  onClick={() => handleReissue(recipient)}
                                   disabled={isReissuing}
                                   className="inline-flex min-h-[56px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
