@@ -404,7 +404,8 @@ export function RecipientsTab({
       return;
     }
 
-    if (!supabase) {
+    const client = supabase;
+    if (!client) {
       setSaveError('Database connection is not configured.');
       return;
     }
@@ -436,7 +437,7 @@ export function RecipientsTab({
           family_count: 0,
         }));
 
-        const { data: insertedGroups, error: groupInsertError } = await supabase
+        const { data: insertedGroups, error: groupInsertError } = await client
           .from('groups')
           .insert(groupInserts)
           .select('id, name');
@@ -468,7 +469,7 @@ export function RecipientsTab({
         };
       });
 
-      const { error: recipientInsertError } = await supabase
+      const { error: recipientInsertError } = await client
         .from('recipients')
         .insert(recipientInserts);
 
@@ -498,7 +499,7 @@ export function RecipientsTab({
           async ([groupId, addedCount]) => {
             const newCount =
               (existingCountByGroupId.get(groupId) ?? 0) + addedCount;
-            const { error: updateError } = await supabase
+            const { error: updateError } = await client
               .from('groups')
               .update({ family_count: newCount })
               .eq('id', groupId);
