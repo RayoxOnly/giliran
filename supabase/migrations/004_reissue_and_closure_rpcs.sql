@@ -202,3 +202,5 @@ $$;
 
 REVOKE ALL ON FUNCTION close_event_with_retention(uuid, text, date) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION close_event_with_retention(uuid, text, date) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
