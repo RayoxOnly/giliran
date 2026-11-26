@@ -577,26 +577,26 @@ export function WavesTab({
   const warningCount = groups.filter((g) => evaluateGroupStatus(g).isWarning).length;
 
   return (
-    <div className="space-y-6 font-['Plus_Jakarta_Sans',sans-serif] text-base text-slate-900">
+    <div className="min-w-0 space-y-6 font-['Plus_Jakarta_Sans',sans-serif] text-base text-slate-900">
       {/* Helper Banner */}
-      <div className="rounded-xl border border-slate-300 bg-white p-5 shadow-sm">
+      <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <h2 className="text-xl font-bold text-slate-900">
               Waves &amp; Tables
             </h2>
-            <p className="text-base text-slate-700">
+            <p className="hidden text-base text-slate-700 sm:block">
               Plan arrival waves so families do not crowd the tables. Adjust times
               freely—the system warns you if a group needs more time than
               assigned.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3">
             <button
               type="button"
               onClick={handleAutoSuggestWaves}
               disabled={isSavingSchedule}
-              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-lg border border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-lg border border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               <Sparkles className="h-5 w-5" aria-hidden="true" />
               Auto-Suggest Waves
@@ -605,7 +605,7 @@ export function WavesTab({
               type="button"
               onClick={handleSaveSchedule}
               disabled={isSavingSchedule || !isUtilValid}
-              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               {isSavingSchedule ? (
                 <RefreshCw className="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -638,7 +638,7 @@ export function WavesTab({
 
       {/* Capacity Formula Box & Utilization Factor */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="rounded-xl border border-slate-300 bg-white p-5 shadow-sm lg:col-span-2">
+        <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5 lg:col-span-2">
           <div className="mb-4 flex items-center gap-2">
             <Calculator className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
             <h3 className="text-lg font-bold text-slate-900">
@@ -694,7 +694,7 @@ export function WavesTab({
         </div>
 
         {/* Utilization Factor Card */}
-        <div className="flex flex-col justify-between rounded-xl border border-slate-300 bg-white p-5 shadow-sm">
+        <div className="flex w-full min-w-0 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
           <div className="space-y-3">
             <label
               htmlFor="utilization-factor-input"
@@ -702,7 +702,7 @@ export function WavesTab({
             >
               Utilization Factor
             </label>
-            <p className="text-sm text-slate-600">
+            <p className="hidden text-sm text-slate-600 sm:block">
               Buffer for breaks and handovers (default{' '}
               <span className="font-['JetBrains_Mono',monospace] font-semibold">
                 0.8
@@ -719,7 +719,7 @@ export function WavesTab({
                 value={utilizationInput}
                 onChange={(e) => setUtilizationInput(e.target.value)}
                 onBlur={handleUtilizationBlur}
-                className={`min-h-[48px] w-full rounded-lg border px-3 py-2 font-['JetBrains_Mono',monospace] text-lg font-semibold tabular-nums focus:outline-none focus:ring-2 ${
+                className={`min-h-[48px] w-full min-w-0 rounded-lg border px-3 py-2 font-['JetBrains_Mono',monospace] text-lg font-semibold tabular-nums focus:outline-none focus:ring-2 ${
                   isUtilValid
                     ? 'border-slate-300 bg-white text-slate-900 focus:border-[#0F766E] focus:ring-[#0F766E]/20'
                     : 'border-[#DC2626] bg-[#FEE2E2] text-[#DC2626] focus:border-[#DC2626] focus:ring-red-200'
@@ -759,8 +759,8 @@ export function WavesTab({
       </div>
 
       {/* Editable Schedule Table */}
-      <div className="rounded-xl border border-slate-300 bg-white shadow-sm">
-        <div className="flex flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div className="flex flex-col gap-2 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="flex items-center gap-2">
             <Clock className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
             <h3 className="text-lg font-bold text-slate-900">
@@ -916,7 +916,7 @@ export function WavesTab({
       </div>
 
       {/* Staff Desk Links */}
-      <div className="rounded-xl border border-slate-300 bg-white p-5 shadow-sm">
+      <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
         <div className="mb-4 flex flex-col gap-1 border-b border-slate-200 pb-4">
           <div className="flex items-center gap-2">
             <Link2 className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
@@ -924,7 +924,7 @@ export function WavesTab({
               Staff Desk Links ({serviceTables.length})
             </h3>
           </div>
-          <p className="text-base text-slate-700">
+          <p className="hidden text-base text-slate-700 sm:block">
             Generate a private link for each table so volunteers can open their
             desk scanner without logging in, and revoke it anytime.
           </p>
@@ -976,7 +976,7 @@ export function WavesTab({
               return (
                 <div
                   key={table.id}
-                  className="rounded-lg border border-slate-200 bg-slate-50/70 p-4"
+                  className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 shadow-sm"
                 >
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex flex-wrap items-center gap-3">
@@ -1002,12 +1002,12 @@ export function WavesTab({
                       )}
                     </div>
 
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3">
                       <button
                         type="button"
                         onClick={() => handleGenerateDeskLink(table)}
                         disabled={isBusy}
-                        className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                       >
                         {isGenerating ? (
                           <RefreshCw
@@ -1024,7 +1024,7 @@ export function WavesTab({
                         type="button"
                         onClick={() => handleRevokeDeskLink(table)}
                         disabled={isBusy || !isActive}
-                        className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-5 py-3 text-base font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-5 py-3 text-base font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                       >
                         {isRevoking ? (
                           <RefreshCw
@@ -1049,7 +1049,7 @@ export function WavesTab({
                       <button
                         type="button"
                         onClick={() => handleCopyDeskLink(table.id, deskUrl)}
-                        className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-lg border border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] transition-colors hover:bg-teal-50"
+                        className="inline-flex min-h-[56px] w-full min-w-0 shrink-0 items-center justify-center gap-2 rounded-lg border border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] transition-colors hover:bg-teal-50 sm:w-auto"
                       >
                         {isCopied ? (
                           <>

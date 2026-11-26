@@ -123,13 +123,13 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({
   ];
 
   return (
-    <section className="rounded-2xl border border-slate-300 bg-white p-6 shadow-sm sm:p-8">
+    <section className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-slate-900">
             Event Audit Trail
           </h2>
-          <p className="mt-1 text-base text-slate-600">
+          <p className="mt-1 hidden text-base text-slate-600 sm:block">
             Review a timestamped record of every handover, rejected scan, and
             admin action across all tables.
           </p>
@@ -137,7 +137,7 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({
       </div>
 
       <div
-        className="mt-6 flex flex-wrap gap-2.5"
+        className="mt-4 flex gap-2 overflow-x-auto no-scrollbar pb-1 sm:mt-6 sm:flex-wrap sm:gap-2.5 sm:pb-0"
         role="tablist"
         aria-label="Filter audit logs by result"
       >
@@ -150,7 +150,7 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveFilter(pill.id)}
-              className={`inline-flex min-h-[56px] items-center gap-2 rounded-xl border px-4 py-2.5 text-base font-semibold transition ${
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2 text-base font-semibold transition sm:min-h-[56px] sm:py-2.5 ${
                 isSelected
                   ? 'border-[#0F766E] bg-[#0F766E] text-white'
                   : 'border-slate-300 bg-[#F8FAFC] text-slate-800 hover:bg-slate-100'

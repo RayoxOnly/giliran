@@ -68,29 +68,29 @@ const PROBLEMS = [
 
 export function LandingPage() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b-2 border-slate-300 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link to="/" aria-label="GILIRAN home" className="shrink-0">
+    <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] text-slate-900">
+      <header className="border-b border-slate-200/80 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6">
+          <Link to="/" aria-label="GILIRAN home" className="inline-flex min-h-11 shrink-0 items-center">
             <Logo />
           </Link>
           <Link
             to="/login"
-            className="inline-flex min-h-[56px] items-center justify-center rounded-lg bg-[#0F766E] px-5 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0F766E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#115E59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] sm:min-h-[56px] sm:px-5 sm:text-base"
           >
             Sign In as Admin
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:space-y-12 sm:px-6 sm:py-14">
         {/* Hero Section */}
         <section
           aria-labelledby="hero-heading"
-          className="grid gap-8 rounded-2xl border-2 border-slate-300 bg-white p-6 sm:p-10 lg:grid-cols-12 lg:items-center"
+          className="grid gap-8 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-10 lg:grid-cols-12 lg:items-center"
         >
-          <div className="space-y-6 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#0F766E]/30 bg-[#0F766E]/10 px-3.5 py-1.5 text-sm font-semibold text-[#0F766E]">
+          <div className="min-w-0 space-y-6 lg:col-span-7">
+            <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#0F766E]/30 bg-[#0F766E]/10 px-3.5 py-1.5 text-sm font-semibold text-[#0F766E]">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Civic &amp; Community Distribution Triage</span>
             </div>
@@ -113,14 +113,14 @@ export function LandingPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 to="/login"
-                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+                className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] sm:w-auto"
               >
                 <span>Sign In as Admin</span>
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </Link>
             </div>
 
-            <div className="rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-base text-slate-700">
+            <div className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] px-4 py-3 text-base text-slate-700">
               <strong className="font-semibold text-slate-900">
                 Table Staff:
               </strong>{' '}
@@ -130,11 +130,11 @@ export function LandingPage() {
           </div>
 
           {/* Sample Coupon Stub Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-xl border-2 border-slate-300 bg-slate-50 p-5 sm:p-6">
-              <div className="flex items-center justify-between border-b border-slate-300 pb-4">
+          <div className="min-w-0 lg:col-span-5">
+            <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-5 shadow-sm sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-4">
                 <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-600">
-                  <QrCode className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+                  <QrCode className="h-4 w-4 shrink-0 text-[#0F766E]" aria-hidden="true" />
                   <span>Sample Pickup Stub</span>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-3 py-1 text-sm font-semibold text-white">
@@ -142,8 +142,8 @@ export function LandingPage() {
                 </span>
               </div>
 
-              <div className="mt-5 space-y-4 rounded-lg border border-slate-300 bg-white p-5">
-                <div className="flex items-baseline justify-between gap-4">
+              <div className="mt-5 space-y-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="text-sm font-medium text-slate-600">
                     Coupon Code
                   </span>
@@ -153,14 +153,14 @@ export function LandingPage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-base">
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-sm text-slate-600">Pickup Slot</div>
                     <div className="mt-0.5 flex items-center gap-1.5 font-semibold text-slate-900">
-                      <Clock className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+                      <Clock className="h-4 w-4 shrink-0 text-[#0F766E]" aria-hidden="true" />
                       <span>09:30 – 10:00</span>
                     </div>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-sm text-slate-600">Allocation</div>
                     <div className="mt-0.5 font-semibold text-slate-900">
                       1 Supply Pack
@@ -197,7 +197,7 @@ export function LandingPage() {
               return (
                 <div
                   key={item.step}
-                  className="relative flex flex-col justify-between rounded-xl border-2 border-slate-300 bg-white p-6"
+                  className="relative flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-3">
@@ -252,13 +252,13 @@ export function LandingPage() {
               return (
                 <article
                   key={problem.title}
-                  className="rounded-xl border-2 border-slate-300 bg-white p-6"
+                  className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm"
                 >
                   <div className="flex items-start gap-4">
-                    <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-slate-50 text-[#0F766E]">
+                    <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-[#F8FAFC] text-[#0F766E]">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="text-lg font-bold text-slate-900">
                         {problem.title}
                       </h3>
@@ -274,9 +274,9 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t-2 border-slate-300 bg-white">
+      <footer className="border-t border-slate-200/80 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 sm:flex-row sm:items-center sm:px-6">
-          <div className="flex items-center gap-3 text-base text-slate-700">
+          <div className="flex min-w-0 items-center gap-3 text-base text-slate-700">
             <FileSpreadsheet
               className="h-5 w-5 shrink-0 text-[#0F766E]"
               aria-hidden="true"
@@ -287,7 +287,7 @@ export function LandingPage() {
           </div>
           <Link
             to="/login"
-            className="inline-flex min-h-[56px] items-center justify-center rounded-lg border-2 border-slate-300 bg-slate-50 px-5 text-base font-semibold text-slate-900 transition-colors hover:border-[#0F766E] hover:text-[#0F766E]"
+            className="inline-flex min-h-[56px] w-full items-center justify-center rounded-lg border border-slate-200/80 bg-[#F8FAFC] px-5 text-base font-semibold text-slate-900 shadow-sm transition-colors hover:border-[#0F766E] hover:text-[#0F766E] sm:w-auto"
           >
             Event Admin Login
           </Link>

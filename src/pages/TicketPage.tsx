@@ -167,10 +167,10 @@ export function TicketPage() {
 
   if (isLoading) {
     return (
-      <main className="min-h-screen bg-[#F8FAFC] px-4 py-8 text-base text-slate-900">
-        <div className="mx-auto max-w-md rounded-2xl border-2 border-slate-300 bg-white p-6 sm:p-8">
-          <div className="mb-6 flex items-center justify-between">
-            <Logo className="scale-90 origin-left" />
+      <main className="min-h-screen overflow-x-hidden bg-[#F8FAFC] px-4 py-8 text-base text-slate-900">
+        <div className="mx-auto w-full max-w-md min-w-0 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+            <Logo className="origin-left scale-90" />
           </div>
           <div className="space-y-4 py-8 text-center">
             <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-[#0F766E]" />
@@ -185,13 +185,13 @@ export function TicketPage() {
 
   if (isUnavailable || !ticket) {
     return (
-      <main className="min-h-screen bg-[#F8FAFC] px-4 py-8 text-base text-slate-900">
-        <div className="mx-auto max-w-md rounded-2xl border-2 border-slate-300 bg-white p-6 sm:p-8">
+      <main className="min-h-screen overflow-x-hidden bg-[#F8FAFC] px-4 py-8 text-base text-slate-900">
+        <div className="mx-auto w-full max-w-md min-w-0 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
           <div className="mb-6 border-b border-slate-200 pb-4">
-            <Logo className="scale-90 origin-left" />
+            <Logo className="origin-left scale-90" />
           </div>
           <div className="flex flex-col items-center space-y-3 py-6 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-300 bg-slate-100 text-slate-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200/80 bg-slate-100 text-slate-600">
               <TicketIcon className="h-6 w-6" aria-hidden="true" />
             </div>
             <h1 className="text-xl font-bold text-slate-900">
@@ -213,13 +213,13 @@ export function TicketPage() {
   const waveWindow = formatWaveWindow(ticket.wave_start, ticket.wave_end);
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC] px-4 py-6 text-base text-slate-900 print:min-h-0 print:bg-white print:p-0">
-      <div className="mx-auto max-w-md space-y-4">
-        <article className="overflow-hidden rounded-2xl border-2 border-slate-300 bg-white print:border">
+    <main className="min-h-screen overflow-x-hidden bg-[#F8FAFC] px-4 py-6 text-base text-slate-900 print:min-h-0 print:bg-white print:p-0">
+      <div className="mx-auto w-full max-w-md space-y-4">
+        <article className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm print:border print:shadow-none">
           {/* Boarding-Pass Header */}
-          <header className="border-b-2 border-slate-200 bg-slate-50/70 px-5 py-4 print:bg-white">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 space-y-1">
+          <header className="border-b border-slate-200/80 bg-slate-50/70 px-5 py-4 print:bg-white">
+            <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-3">
+              <div className="min-w-0 flex-1 space-y-1">
                 <Logo className="origin-left scale-90" />
                 <h1 className="truncate text-lg font-bold text-slate-900">
                   {ticket.event_name || 'Distribution Pickup Pass'}
@@ -237,23 +237,24 @@ export function TicketPage() {
           {/* QR Code & Verification Codes */}
           <section
             aria-label="Ticket QR code and verification number"
-            className="flex flex-col items-center border-b-2 border-dashed border-slate-300 px-5 py-6 text-center"
+            className="flex flex-col items-center border-b-2 border-dashed border-slate-200 px-5 py-6 text-center"
           >
-            <div className="rounded-xl border-2 border-slate-200 bg-white p-4">
+            <div className="max-w-full rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
               <QRCodeSVG
                 value={ticketUrl}
                 size={216}
                 level="M"
                 bgColor="#FFFFFF"
                 fgColor="#0F172A"
+                className="h-auto max-w-full"
               />
             </div>
 
-            <div className="mt-5 w-full space-y-1.5">
+            <div className="mt-5 w-full min-w-0 space-y-1.5">
               <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
                 Pickup Code
               </p>
-              <p className="font-mono text-4xl font-bold tracking-[0.2em] text-slate-900">
+              <p className="break-all font-mono text-3xl font-bold tracking-[0.2em] text-slate-900 sm:text-4xl">
                 {ticket.code_6}
               </p>
               <p className="font-mono text-base font-semibold text-slate-700">
@@ -264,42 +265,42 @@ export function TicketPage() {
 
           {/* Recipient & Pickup Details */}
           <section aria-label="Pickup details" className="divide-y divide-slate-200 px-5 py-2">
-            <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 py-3.5 sm:gap-4">
               <span className="inline-flex items-center gap-2 text-base text-slate-600">
                 <User className="h-5 w-5 shrink-0 text-[#0F766E]" aria-hidden="true" />
                 Recipient
               </span>
-              <span className="text-right text-base font-bold text-slate-900">
+              <span className="min-w-0 break-words text-right text-base font-bold text-slate-900">
                 {ticket.recipient_first_name || 'Recipient'}
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 py-3.5 sm:gap-4">
               <span className="inline-flex items-center gap-2 text-base text-slate-600">
                 <Users className="h-5 w-5 shrink-0 text-[#0F766E]" aria-hidden="true" />
                 Group
               </span>
-              <span className="text-right text-base font-semibold text-slate-900">
+              <span className="min-w-0 break-words text-right text-base font-semibold text-slate-900">
                 {ticket.group_name || 'Unassigned'}
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 py-3.5 sm:gap-4">
               <span className="inline-flex items-center gap-2 text-base text-slate-600">
                 <CalendarClock className="h-5 w-5 shrink-0 text-[#0F766E]" aria-hidden="true" />
                 Wave Time
               </span>
-              <span className="text-right text-base font-semibold text-slate-900">
+              <span className="min-w-0 break-words text-right text-base font-semibold text-slate-900">
                 {waveWindow}
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 py-3.5 sm:gap-4">
               <span className="inline-flex items-center gap-2 text-base text-slate-600">
                 <MapPin className="h-5 w-5 shrink-0 text-[#0F766E]" aria-hidden="true" />
                 Table
               </span>
-              <span className="text-right text-base font-bold text-[#0F766E]">
+              <span className="min-w-0 break-words text-right text-base font-bold text-[#0F766E]">
                 {ticket.table_name || 'Not assigned yet'}
               </span>
             </div>

@@ -544,13 +544,13 @@ export function RecipientsTab({
   return (
     <div className="space-y-6 text-base text-slate-900">
       {/* Top Helper & Template Card */}
-      <section className="rounded-xl border border-slate-300 bg-white p-6 shadow-sm">
+      <section className="rounded-xl border border-slate-300 bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-xl font-bold text-slate-900">
               Recipients &amp; Community Groups
             </h2>
-            <p className="mt-1 text-base text-slate-600">
+            <p className="mt-1 hidden text-base text-slate-600 sm:block">
               Upload your recipient list. We automatically check for duplicate
               names or blank rows before saving.
             </p>
@@ -558,7 +558,7 @@ export function RecipientsTab({
           <button
             type="button"
             onClick={handleDownloadTemplate}
-            className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2"
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 sm:min-h-[56px] sm:w-auto"
           >
             <Download className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
             Download CSV Template
@@ -570,7 +570,7 @@ export function RecipientsTab({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`mt-6 rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
+          className={`mt-5 rounded-xl border-2 border-dashed p-5 text-center transition-colors sm:mt-6 sm:p-8 ${
             isDragging
               ? 'border-[#0F766E] bg-teal-50/60'
               : 'border-slate-300 bg-slate-50/70 hover:border-slate-400'
@@ -588,10 +588,10 @@ export function RecipientsTab({
             className="mx-auto h-10 w-10 text-[#0F766E]"
             aria-hidden="true"
           />
-          <p className="mt-3 text-base font-semibold text-slate-900">
+          <p className="mt-3 hidden text-base font-semibold text-slate-900 sm:block">
             Drag and drop your CSV file here
           </p>
-          <p className="mt-1 text-base text-slate-600">
+          <p className="mt-2 hidden text-base text-slate-600 sm:mt-1 sm:block">
             Columns: <span className="font-mono text-sm">name</span>,{' '}
             <span className="font-mono text-sm">group</span>,{' '}
             <span className="font-mono text-sm">family_size</span>,{' '}
@@ -600,7 +600,7 @@ export function RecipientsTab({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="mt-4 inline-flex min-h-[56px] items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2"
+            className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 sm:min-h-[56px] sm:w-auto"
           >
             <Upload className="h-5 w-5" aria-hidden="true" />
             Choose CSV File
@@ -626,7 +626,7 @@ export function RecipientsTab({
             Or Add One Recipient Manually
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="manual-name"
                 className="mb-1 block text-sm font-semibold text-slate-700"
@@ -639,11 +639,11 @@ export function RecipientsTab({
                 value={manualName}
                 onChange={(e) => setManualName(e.target.value)}
                 placeholder="e.g. Siti Aminah"
-                className="min-h-[56px] w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 sm:min-h-[56px]"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="manual-group"
                 className="mb-1 block text-sm font-semibold text-slate-700"
@@ -657,7 +657,7 @@ export function RecipientsTab({
                 value={manualGroup}
                 onChange={(e) => setManualGroup(e.target.value)}
                 placeholder="e.g. RT 01"
-                className="min-h-[56px] w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 sm:min-h-[56px]"
               />
               <datalist id="existing-groups-datalist">
                 {groups.map((g) => (
@@ -666,7 +666,7 @@ export function RecipientsTab({
               </datalist>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="manual-family-size"
                 className="mb-1 block text-sm font-semibold text-slate-700"
@@ -682,11 +682,11 @@ export function RecipientsTab({
                   const val = Number.parseInt(e.target.value, 10);
                   setManualFamilySize(Number.isNaN(val) || val < 1 ? 1 : val);
                 }}
-                className="min-h-[56px] w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 sm:min-h-[56px]"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="manual-phone"
                 className="mb-1 block text-sm font-semibold text-slate-700"
@@ -699,14 +699,14 @@ export function RecipientsTab({
                 value={manualPhone}
                 onChange={(e) => setManualPhone(e.target.value)}
                 placeholder="e.g. 08123456789"
-                className="min-h-[56px] w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 sm:min-h-[56px]"
               />
             </div>
 
             <div className="flex items-end">
               <button
                 type="submit"
-                className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-4 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-4 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 sm:min-h-[56px]"
               >
                 <Plus className="h-5 w-5" aria-hidden="true" />
                 Add to List
@@ -739,9 +739,9 @@ export function RecipientsTab({
 
       {/* Pre-Save Staging Table */}
       {validatedRows.length > 0 && (
-        <section className="rounded-xl border border-slate-300 bg-white p-6 shadow-sm">
+        <section className="rounded-xl border border-slate-300 bg-white p-4 shadow-sm sm:p-6">
           <div className="flex flex-col gap-4 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+            <div className="min-w-0">
               <h3 className="text-lg font-bold text-slate-900">
                 Review Before Saving
               </h3>
@@ -756,7 +756,7 @@ export function RecipientsTab({
               type="button"
               disabled={validCount === 0 || isSaving}
               onClick={() => void handleSaveValidRecipients()}
-              className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+              className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 sm:min-h-[56px] sm:w-auto"
             >
               {isSaving ? (
                 <>
@@ -775,7 +775,139 @@ export function RecipientsTab({
             </button>
           </div>
 
-          <div className="mt-4 overflow-x-auto">
+          {/* Mobile Staging Cards (< 768px) */}
+          <div className="mt-4 space-y-3 md:hidden">
+            {validatedRows.map((row) => (
+              <article
+                key={row.localId}
+                className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  {row.status === 'missing' && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-3 py-1 text-sm font-semibold text-[#DC2626]">
+                      <AlertCircle
+                        className="h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      {row.reason}
+                    </span>
+                  )}
+                  {row.status === 'duplicate' && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3 py-1 text-sm font-semibold text-[#D97706]">
+                      <AlertTriangle
+                        className="h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      {row.reason}
+                    </span>
+                  )}
+                  {row.status === 'valid' && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-sm font-semibold text-[#16A34A]">
+                      <CheckCircle2
+                        className="h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      {row.reason}
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  <div className="min-w-0">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                      Name
+                    </label>
+                    <input
+                      type="text"
+                      value={row.name}
+                      onChange={(e) =>
+                        handleUpdateStagedRow(
+                          row.localId,
+                          'name',
+                          e.target.value,
+                        )
+                      }
+                      aria-label="Recipient name"
+                      className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="min-w-0">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                      Group / RT
+                    </label>
+                    <input
+                      type="text"
+                      value={row.group}
+                      onChange={(e) =>
+                        handleUpdateStagedRow(
+                          row.localId,
+                          'group',
+                          e.target.value,
+                        )
+                      }
+                      aria-label="Recipient group"
+                      className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="min-w-0">
+                      <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Family Size
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={row.family_size}
+                        onChange={(e) =>
+                          handleUpdateStagedRow(
+                            row.localId,
+                            'family_size',
+                            e.target.value,
+                          )
+                        }
+                        aria-label="Family size"
+                        className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="min-w-0">
+                      <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Phone
+                      </label>
+                      <input
+                        type="tel"
+                        value={row.phone}
+                        onChange={(e) =>
+                          handleUpdateStagedRow(
+                            row.localId,
+                            'phone',
+                            e.target.value,
+                          )
+                        }
+                        placeholder="Optional"
+                        aria-label="Phone number"
+                        className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleRemoveStagedRow(row.localId)}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  Remove
+                </button>
+              </article>
+            ))}
+          </div>
+
+          {/* Desktop Staging Table (>= 768px) */}
+          <div className="mt-4 hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-left text-base">
               <thead>
                 <tr className="border-b border-slate-300 text-sm font-bold uppercase tracking-wide text-slate-600">
@@ -914,10 +1046,10 @@ export function RecipientsTab({
       )}
 
       {/* Saved Recipients Grouped by Community / RT */}
-      <section className="rounded-xl border border-slate-300 bg-white p-6 shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-          <div className="flex items-center gap-2.5">
-            <Users className="h-6 w-6 text-[#0F766E]" aria-hidden="true" />
+      <section className="rounded-xl border border-slate-300 bg-white p-4 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Users className="h-6 w-6 shrink-0 text-[#0F766E]" aria-hidden="true" />
             <h3 className="text-lg font-bold text-slate-900">
               Saved Recipients by Group
             </h3>
@@ -946,25 +1078,25 @@ export function RecipientsTab({
                     type="button"
                     onClick={() => toggleGroupCollapse(group.id)}
                     aria-expanded={!isCollapsed}
-                    className="flex min-h-[56px] w-full items-center justify-between bg-slate-50 px-5 py-3 text-left transition-colors hover:bg-slate-100"
+                    className="flex min-h-11 w-full items-center justify-between gap-2 bg-slate-50 px-4 py-3 text-left transition-colors hover:bg-slate-100 sm:min-h-[56px] sm:px-5"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                       {isCollapsed ? (
                         <ChevronRight
-                          className="h-5 w-5 text-slate-600"
+                          className="h-5 w-5 shrink-0 text-slate-600"
                           aria-hidden="true"
                         />
                       ) : (
                         <ChevronDown
-                          className="h-5 w-5 text-slate-600"
+                          className="h-5 w-5 shrink-0 text-slate-600"
                           aria-hidden="true"
                         />
                       )}
-                      <span className="text-base font-bold text-slate-900">
+                      <span className="truncate text-base font-bold text-slate-900">
                         {group.name}
                       </span>
                     </div>
-                    <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-semibold text-[#0F766E]">
+                    <span className="shrink-0 rounded-full bg-teal-50 px-3 py-1 text-sm font-semibold text-[#0F766E]">
                       {group.family_count}{' '}
                       {group.family_count === 1 ? 'family' : 'families'}
                     </span>
@@ -973,36 +1105,69 @@ export function RecipientsTab({
                   {!isCollapsed && (
                     <div className="border-t border-slate-200">
                       {items.length === 0 ? (
-                        <p className="px-5 py-4 text-base text-slate-500">
+                        <p className="px-4 py-4 text-base text-slate-500 sm:px-5">
                           No recipients in this group yet.
                         </p>
                       ) : (
-                        <div className="overflow-x-auto">
-                          <table className="w-full border-collapse text-left text-base">
-                            <thead>
-                              <tr className="border-b border-slate-200 bg-white text-sm font-semibold text-slate-600">
-                                <th className="px-5 py-3">Name</th>
-                                <th className="px-5 py-3">Family Size</th>
-                                <th className="px-5 py-3">Phone</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-200">
-                              {items.map((recipient) => (
-                                <tr key={recipient.id} className="bg-white">
-                                  <td className="px-5 py-3 font-medium text-slate-900">
-                                    {recipient.name}
-                                  </td>
-                                  <td className="px-5 py-3 text-slate-700">
+                        <>
+                          {/* Mobile Cards (< 768px) */}
+                          <div className="space-y-3 p-4 md:hidden">
+                            {items.map((recipient) => (
+                              <article
+                                key={recipient.id}
+                                className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0 flex-1">
+                                    <div className="break-words text-base font-bold text-slate-900">
+                                      {recipient.name}
+                                    </div>
+                                    <div className="mt-0.5 text-sm text-slate-600">
+                                      {recipient.phone || 'No phone number'}
+                                    </div>
+                                  </div>
+                                  <span className="shrink-0 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-[#0F766E]">
+                                    {group.name}
+                                  </span>
+                                </div>
+                                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-sm text-slate-700">
+                                  <span>Family Size</span>
+                                  <span className="font-semibold text-slate-900">
                                     {recipient.family_size}
-                                  </td>
-                                  <td className="px-5 py-3 text-slate-700">
-                                    {recipient.phone || '—'}
-                                  </td>
+                                  </span>
+                                </div>
+                              </article>
+                            ))}
+                          </div>
+
+                          {/* Desktop Table (>= 768px) */}
+                          <div className="hidden overflow-x-auto md:block">
+                            <table className="w-full border-collapse text-left text-base">
+                              <thead>
+                                <tr className="border-b border-slate-200 bg-white text-sm font-semibold text-slate-600">
+                                  <th className="px-5 py-3">Name</th>
+                                  <th className="px-5 py-3">Family Size</th>
+                                  <th className="px-5 py-3">Phone</th>
                                 </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
+                              </thead>
+                              <tbody className="divide-y divide-slate-200">
+                                {items.map((recipient) => (
+                                  <tr key={recipient.id} className="bg-white">
+                                    <td className="px-5 py-3 font-medium text-slate-900">
+                                      {recipient.name}
+                                    </td>
+                                    <td className="px-5 py-3 text-slate-700">
+                                      {recipient.family_size}
+                                    </td>
+                                    <td className="px-5 py-3 text-slate-700">
+                                      {recipient.phone || '—'}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </>
                       )}
                     </div>
                   )}

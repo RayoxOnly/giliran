@@ -134,24 +134,28 @@ export function LoginPage() {
       : 'Enter your email and choose a password below to create an Event Admin account.';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
-      <header className="border-b border-[#CBD5E1] bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link to="/" aria-label="Giliran Home" className="inline-flex items-center">
+    <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] text-slate-900">
+      <header className="border-b border-slate-200/80 bg-white">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6">
+          <Link
+            to="/"
+            aria-label="Giliran Home"
+            className="inline-flex min-h-11 shrink-0 items-center"
+          >
             <Logo />
           </Link>
           <Link
             to="/"
-            className="inline-flex min-h-[56px] items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 text-base font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 sm:min-h-[56px] sm:text-base"
           >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            <ArrowLeft className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>Back to Home</span>
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-lg flex-col px-4 py-8 sm:px-6 sm:py-12">
-        <div className="rounded-2xl border-2 border-[#CBD5E1] bg-white p-6 shadow-sm sm:p-8">
+      <main className="mx-auto flex w-full max-w-lg flex-col px-4 py-8 sm:px-6 sm:py-12">
+        <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-8">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             {mode === 'signin' ? 'Event Admin Sign In' : 'Create Event Admin Account'}
           </h1>
@@ -263,7 +267,7 @@ export function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={!isSupabaseConfigured || submitting || checkingSession}
                 placeholder="organizer@example.org"
-                className="mt-2 block min-h-[56px] w-full rounded-xl border-2 border-[#CBD5E1] bg-white px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+                className="mt-2 block min-h-[56px] w-full min-w-0 rounded-xl border-2 border-[#CBD5E1] bg-white px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
               />
             </div>
 
@@ -285,7 +289,7 @@ export function LoginPage() {
                 placeholder={
                   mode === 'signin' ? 'Enter your password' : 'Choose a password'
                 }
-                className="mt-2 block min-h-[56px] w-full rounded-xl border-2 border-[#CBD5E1] bg-white px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+                className="mt-2 block min-h-[56px] w-full min-w-0 rounded-xl border-2 border-[#CBD5E1] bg-white px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
               />
             </div>
 

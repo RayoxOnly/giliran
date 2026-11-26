@@ -312,11 +312,11 @@ export function AdminEventWorkspacePage() {
   const StatusBadgeIcon = statusBadge?.icon ?? Clock;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] font-sans text-base text-slate-900">
+    <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] font-sans text-base text-slate-900">
       <header className="border-b border-slate-300 bg-white print:hidden">
         <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
               <Link
                 to="/admin/events"
                 aria-label="Giliran My Events"
@@ -327,7 +327,7 @@ export function AdminEventWorkspacePage() {
 
               <Link
                 to="/admin/events"
-                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-bold text-slate-800 transition-colors hover:bg-slate-50"
+                className="inline-flex min-h-11 sm:min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-bold text-slate-800 transition-colors hover:bg-slate-50"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                 <span>My Events</span>
@@ -335,12 +335,12 @@ export function AdminEventWorkspacePage() {
             </div>
 
             {event && (
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
                 <button
                   type="button"
                   onClick={() => void refreshData()}
                   disabled={refreshing}
-                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 sm:min-h-[56px] min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`h-5 w-5 ${refreshing ? 'animate-spin' : ''}`}
@@ -352,7 +352,7 @@ export function AdminEventWorkspacePage() {
                 <div
                   role="group"
                   aria-label="Event status"
-                  className="inline-flex rounded-xl border border-slate-300 bg-[#F8FAFC] p-1"
+                  className="inline-flex min-w-0 rounded-xl border border-slate-300 bg-[#F8FAFC] p-1"
                 >
                   {TOGGLEABLE_STATUSES.map((option) => {
                     const isSelected = event.status === option.value;
@@ -363,7 +363,7 @@ export function AdminEventWorkspacePage() {
                         onClick={() => void handleStatusChange(option.value)}
                         disabled={updatingStatus}
                         aria-pressed={isSelected}
-                        className={`min-h-[48px] rounded-lg px-4 text-base font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                        className={`min-h-11 sm:min-h-[48px] rounded-lg px-3 sm:px-4 text-base font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                           isSelected
                             ? 'bg-[#0F766E] text-white hover:bg-[#115E59]'
                             : 'text-slate-700 hover:bg-white'
@@ -379,8 +379,8 @@ export function AdminEventWorkspacePage() {
           </div>
 
           {event && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-4">
-              <div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-t border-slate-200 pt-4">
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-3">
                   <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                     {event.name}
@@ -394,7 +394,7 @@ export function AdminEventWorkspacePage() {
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-base text-slate-600">
+                <p className="mt-1 hidden text-base text-slate-600 sm:block">
                   Manage recipients, arrival waves, coupons, and handover reconciliation for this
                   event.
                 </p>
@@ -419,7 +419,7 @@ export function AdminEventWorkspacePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         {statusError && (
           <div
             role="alert"
@@ -434,17 +434,17 @@ export function AdminEventWorkspacePage() {
         )}
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-300 bg-white px-6 py-16 text-center">
+          <div className="flex w-full min-w-0 flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white px-6 py-16 text-center shadow-sm">
             <Loader2 className="h-10 w-10 animate-spin text-[#0F766E]" aria-hidden="true" />
             <p className="mt-4 text-lg font-bold text-slate-900">Loading Event Workspace</p>
-            <p className="mt-1 text-base text-slate-600">
+            <p className="mt-1 hidden text-base text-slate-600 sm:block">
               Fetching your event details, groups, tables, and recipient list.
             </p>
           </div>
         ) : loadError || !event ? (
           <div
             role="alert"
-            className="rounded-2xl border-2 border-[#DC2626] bg-[#FEE2E2] p-6 text-[#991B1B] sm:p-8"
+            className="w-full min-w-0 rounded-2xl border-2 border-[#DC2626] bg-[#FEE2E2] p-6 text-[#991B1B] sm:p-8"
           >
             <div className="flex items-start gap-3">
               <AlertTriangle
@@ -482,7 +482,7 @@ export function AdminEventWorkspacePage() {
               <div
                 role="tablist"
                 aria-label="Event workspace steps"
-                className="flex flex-wrap gap-2 rounded-2xl border border-slate-300 bg-white p-2 shadow-sm"
+                className="flex overflow-x-auto no-scrollbar gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-2 pb-1 shadow-sm sm:flex-wrap sm:gap-2 sm:pb-2"
               >
                 {WORKSPACE_TABS.map((tab) => {
                   const isActive = tab.id === activeTab;
@@ -495,7 +495,7 @@ export function AdminEventWorkspacePage() {
                       aria-selected={isActive}
                       aria-controls={`panel-${tab.id}`}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`inline-flex min-h-[56px] items-center justify-center rounded-xl px-4 py-2 text-base font-bold transition-colors ${
+                      className={`inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-4 py-2 text-base font-bold transition-colors sm:min-h-[56px] ${
                         isActive
                           ? 'bg-[#0F766E] text-white hover:bg-[#115E59]'
                           : 'border border-transparent bg-white text-slate-700 hover:border-slate-300 hover:bg-[#F8FAFC]'
@@ -506,7 +506,7 @@ export function AdminEventWorkspacePage() {
                   );
                 })}
               </div>
-              <p className="mt-3 px-1 text-base text-slate-600">{activeTabInfo.subtitle}</p>
+              <p className="mt-3 hidden px-1 text-base text-slate-600 sm:block">{activeTabInfo.subtitle}</p>
             </nav>
 
             <div

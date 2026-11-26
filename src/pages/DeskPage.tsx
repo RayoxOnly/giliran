@@ -9,7 +9,6 @@ import {
   Clock,
   CloudOff,
   Download,
-  Keyboard,
   Loader2,
   PackageX,
   QrCode,
@@ -17,7 +16,6 @@ import {
   SearchX,
   ShieldAlert,
   UserCheck,
-  Users,
   WifiOff,
   X,
   XCircle,
@@ -178,12 +176,6 @@ function formatClaimTimestamp(value: string | null | undefined): string {
   });
 }
 
-function formatTimeShort(value: string | null | undefined): string {
-  if (!value) return '';
-  const match = value.trim().match(/^(\d{2}:\d{2})/);
-  return match ? match[1] : value;
-}
-
 export function DeskPage() {
   const [searchParams] = useSearchParams();
   const tableToken = searchParams.get('t')?.trim() ?? '';
@@ -192,7 +184,8 @@ export function DeskPage() {
   const [isLoadingContext, setIsLoadingContext] = useState<boolean>(true);
   const [contextError, setContextError] = useState<string | null>(null);
 
-  const [isScannerOpen, setIsScannerOpen] = useState<boolean>(false);
+  const [scanMode, setScanMode] = useState<'qr' | 'code'>('qr');
+  const [isScannerOpen, setIsScannerOpen] = useState<boolean>(true);
   const [scannerError, setScannerError] = useState<string | null>(null);
   const [manualCode, setManualCode] = useState<string>('');
 
@@ -650,8 +643,18 @@ export function DeskPage() {
     ]
   );
 
+  const shouldRunScanner =
+    scanMode === 'qr' &&
+    isScannerOpen &&
+    !isLoadingContext &&
+    Boolean(tableToken) &&
+    isSupabaseConfigured &&
+    Boolean(context?.valid) &&
+    !handoverSuccess &&
+    !checkResult;
+
   useEffect(() => {
-    if (!isScannerOpen) {
+    if (!shouldRunScanner) {
       void stopScanner();
       return;
     }
@@ -668,7 +671,7 @@ export function DeskPage() {
           { facingMode: 'environment' },
           {
             fps: 10,
-            qrbox: { width: 240, height: 240 },
+            qrbox: { width: 170, height: 170 },
           },
           (decodedText) => {
             if (isCancelled) return;
@@ -695,7 +698,7 @@ export function DeskPage() {
       } catch {
         if (!isCancelled) {
           setScannerError(
-            'Camera could not be started. Please allow camera access or enter the 6-character code below.'
+            'Camera unavailable. Allow camera access or use the 6-character code.'
           );
           setIsScannerOpen(false);
         }
@@ -708,7 +711,7 @@ export function DeskPage() {
       isCancelled = true;
       void stopScanner();
     };
-  }, [isScannerOpen, performTicketCheck, stopScanner]);
+  }, [performTicketCheck, shouldRunScanner, stopScanner]);
 
   const handleManualCheck = (e: React.FormEvent) => {
     e.preventDefault();
@@ -864,11 +867,12 @@ export function DeskPage() {
     setCollectorError(null);
     setIsProxyCollection(false);
     setCollectorName('');
+    setIsScannerOpen(scanMode === 'qr');
   };
 
   if (isLoadingContext) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+      <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#F8FAFC] flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-2xl bg-white border border-slate-300 p-8 text-center shadow-sm">
           <Loader2 className="w-10 h-10 text-[#0F766E] animate-spin mx-auto mb-4" />
           <p className="text-lg font-semibold text-slate-900">Loading desk...</p>
@@ -882,7 +886,7 @@ export function DeskPage() {
 
   if (!tableToken || !isSupabaseConfigured || !context?.valid) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#F8FAFC] flex flex-col items-center justify-center p-4">
         <div className="w-full max-w-md rounded-2xl bg-white border-2 border-slate-300 p-6 sm:p-8 shadow-sm text-center">
           <div className="flex justify-center mb-6">
             <Logo />
@@ -906,81 +910,60 @@ export function DeskPage() {
     );
   }
 
-  const assignedGroups = context.assigned_groups ?? [];
   const handedOverCount = context.handed_over_count ?? 0;
   const totalAssignedCount = context.total_assigned_count ?? 0;
   const eventIsActive = context.event_status === 'active';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
-      {/* Sticky Top Bar */}
-      <header className="sticky top-0 z-20 bg-white border-b border-slate-300 shadow-sm">
-        <div className="max-w-xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center rounded-lg bg-[#0F766E] px-2.5 py-1 text-sm font-bold text-white">
-                  {context.table_name ?? 'Table'}
-                </span>
-                <span className="text-sm font-medium text-slate-600 truncate">
-                  {context.event_name}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="rounded-xl bg-slate-100 border border-slate-300 px-3 py-1.5 text-right">
-                <span className="block text-xs font-medium text-slate-600 leading-tight">
-                  Handed Over
-                </span>
-                <span className="font-mono text-lg font-bold text-slate-900 leading-tight">
-                  {handedOverCount} / {totalAssignedCount}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => void fetchDeskContext()}
-                aria-label="Refresh desk counts"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#F8FAFC] text-slate-900 flex flex-col">
+      {/* Ultra-Clean Sticky Top Bar */}
+      <header className="sticky top-0 z-20 w-full bg-white border-b border-slate-200 shadow-sm">
+        <div className="w-full max-w-xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 160 160"
+              role="img"
+              aria-label="GILIRAN"
+              className="w-8 h-8 shrink-0"
+            >
+              <rect width="160" height="160" rx="40" fill="#0E766F" />
+              <g
+                transform="translate(32 32) scale(4)"
+                fill="none"
+                stroke="#fff"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               >
-                <RefreshCw className="w-5 h-5" />
-              </button>
-            </div>
+                <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                <path d="m9 12 2 2 4-4" />
+              </g>
+            </svg>
+            <span className="font-bold text-sm sm:text-base text-slate-900 truncate">
+              {context.table_name ?? 'Table'}
+            </span>
           </div>
 
-          {/* Assigned Groups List */}
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <span className="text-sm font-medium text-slate-600 inline-flex items-center gap-1 mr-1">
-              <Users className="w-4 h-4 text-slate-500" />
-              Groups:
-            </span>
-            {assignedGroups.length === 0 ? (
-              <span className="text-sm text-slate-500">No groups assigned yet</span>
-            ) : (
-              assignedGroups.map((group) => {
-                const start = formatTimeShort(group.wave_start);
-                const end = formatTimeShort(group.wave_end);
-                const timeLabel = start && end ? ` (${start}–${end})` : '';
-                return (
-                  <span
-                    key={group.id}
-                    className="inline-flex items-center rounded-full bg-slate-100 border border-slate-300 px-2.5 py-0.5 text-sm font-medium text-slate-800"
-                  >
-                    {group.name}
-                    {timeLabel && (
-                      <span className="font-mono text-xs text-slate-600 ml-1">
-                        {timeLabel}
-                      </span>
-                    )}
-                  </span>
-                );
-              })
+          <div className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+            {typeof context.remaining_stock === 'number' && (
+              <>
+                <span className="text-slate-500">Stock</span>
+                <span className="font-mono font-bold text-[#0F766E]">
+                  {context.remaining_stock}
+                </span>
+                <span className="text-slate-300">|</span>
+              </>
             )}
+            <span className="text-slate-500">Handed</span>
+            <span className="font-mono font-bold text-slate-900">
+              {handedOverCount}/{totalAssignedCount}
+            </span>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-xl mx-auto px-4 py-5 space-y-5">
+      <main className="flex-1 w-full min-w-0 max-w-xl mx-auto px-3 sm:px-4 py-3 sm:py-5 space-y-4">
         {/* Offline & Pending Sync Banner */}
         {(pendingCount > 0 || isEffectivelyOffline) && (
           <div className="rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 shadow-sm space-y-3">
@@ -1071,135 +1054,73 @@ export function DeskPage() {
           </div>
         )}
 
-        {/* Offline Snapshot & Offline Mode Controls */}
-        <section className="rounded-2xl bg-white border border-slate-300 p-4 shadow-sm space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <CloudOff className="w-5 h-5 text-[#0F766E]" />
-              <span className="text-base font-bold text-slate-900">
-                Offline Resilience
-              </span>
-            </div>
-
-            {snapshotMeta && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] border border-[#16A34A] px-3 py-1 text-sm font-bold text-[#14532D]">
-                <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
-                Offline Ready: {snapshotMeta.ticket_count} tickets for{' '}
-                {snapshotMeta.table_name}
-              </span>
-            )}
-          </div>
-
-          {snapshotError && (
-            <div className="rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 text-sm font-semibold text-[#991B1B]">
-              {snapshotError}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button
-              type="button"
-              disabled={!isOnline || isPreparingSnapshot}
-              onClick={() => void handlePrepareSnapshot()}
-              className="w-full min-h-[56px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-bold text-base px-4 py-3 flex items-center justify-center gap-2 transition-colors"
-            >
-              {isPreparingSnapshot ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Preparing...
-                </>
-              ) : (
-                <>
-                  <Download className="w-5 h-5" />
-                  Prepare Offline Snapshot
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              role="switch"
-              aria-checked={isOfflineMode}
-              onClick={() => setIsOfflineMode((prev) => !prev)}
-              className={`w-full min-h-[56px] rounded-xl border-2 font-bold text-base px-4 py-3 flex items-center justify-center gap-2 transition-colors ${
-                isOfflineMode
-                  ? 'bg-[#FEF3C7] border-[#D97706] text-amber-950'
-                  : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
-              }`}
-            >
-              <WifiOff className="w-5 h-5 shrink-0" />
-              Offline Mode: {isOfflineMode ? 'ON' : 'OFF'}
-            </button>
-          </div>
-        </section>
-
         {contextError && !isEffectivelyOffline && (
-          <div className="rounded-xl bg-[#FEF3C7] border border-[#D97706] p-4 flex items-start gap-3">
-            <AlertTriangle className="w-6 h-6 text-[#D97706] shrink-0 mt-0.5" />
-            <p className="text-base font-medium text-amber-950">{contextError}</p>
+          <div className="rounded-xl bg-[#FEF3C7] border border-[#D97706] p-3.5 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
+            <p className="text-sm font-medium text-amber-950">{contextError}</p>
           </div>
         )}
 
         {!eventIsActive && (
-          <div className="rounded-xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 flex items-start gap-3">
-            <AlertTriangle className="w-6 h-6 text-[#D97706] shrink-0 mt-0.5" />
-            <div>
-              <p className="text-base font-bold text-amber-950">
+          <div className="rounded-xl bg-[#FEF3C7] border-2 border-[#D97706] p-3.5 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-amber-950">
                 Event is currently {context.event_status ?? 'not active'}
               </p>
-              <p className="text-base text-amber-900 mt-0.5">
+              <p className="text-xs sm:text-sm text-amber-900 mt-0.5">
                 Handovers can only be recorded when the Event Admin sets the event to Active.
               </p>
             </div>
           </div>
         )}
 
-        {/* Handover Complete Card */}
+        {/* Handover Complete Card (GREEN) */}
         {handoverSuccess && (
-          <section className="rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-6 shadow-sm space-y-5">
-            <div className="flex items-start gap-4">
-              <CheckCircle2 className="w-12 h-12 text-[#16A34A] shrink-0" />
-              <div>
-                <p className="text-sm font-bold uppercase tracking-wide text-[#15803D]">
+          <section className="rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-4 sm:p-6 shadow-sm space-y-4">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="w-10 h-10 text-[#16A34A] shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#15803D]">
                   Handover Recorded
                 </p>
-                <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">
                   STUB TORN &amp; CONFIRMED
                 </h1>
               </div>
             </div>
 
-            <div className="rounded-xl bg-white border border-[#16A34A]/40 p-4 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-base text-slate-600">Recipient</span>
-                <span className="text-lg font-bold text-slate-900">
+            <div className="rounded-xl bg-white border border-[#16A34A]/30 p-3.5 space-y-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm text-slate-600">Recipient</span>
+                <span className="text-xl font-bold text-slate-900 text-right truncate">
                   {handoverSuccess.recipient_first_name}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-base text-slate-600">Group</span>
-                <span className="text-base font-semibold text-slate-900">
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="text-slate-600">Group</span>
+                <span className="font-semibold text-slate-900 text-right">
                   {handoverSuccess.group_name}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-base text-slate-600">Stub &amp; Code</span>
-                <span className="font-mono text-base font-bold text-slate-900">
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="text-slate-600">Stub &amp; Code</span>
+                <span className="font-mono font-bold text-slate-900">
                   #{handoverSuccess.stub_number} · {handoverSuccess.code_6}
                 </span>
               </div>
               {handoverSuccess.collector_name && (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-base text-slate-600">Collected by</span>
-                  <span className="text-base font-semibold text-slate-900">
+                <div className="flex items-baseline justify-between gap-2 text-sm">
+                  <span className="text-slate-600">Collected by</span>
+                  <span className="font-semibold text-slate-900 text-right">
                     {handoverSuccess.collector_name}
                   </span>
                 </div>
               )}
               {handoverSuccess.claimed_at && (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-base text-slate-600">Time</span>
-                  <span className="font-mono text-sm text-slate-800">
+                <div className="flex items-baseline justify-between gap-2 text-xs pt-1.5 border-t border-slate-100">
+                  <span className="text-slate-500">Time</span>
+                  <span className="font-mono text-slate-700">
                     {formatClaimTimestamp(handoverSuccess.claimed_at)}
                   </span>
                 </div>
@@ -1209,9 +1130,9 @@ export function DeskPage() {
             <button
               type="button"
               onClick={handleResetToScanner}
-              className="w-full min-h-[56px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-lg px-6 py-3 flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors"
             >
-              <QrCode className="w-6 h-6" />
+              <QrCode className="w-5 h-5" />
               Scan Next Coupon
             </button>
           </section>
@@ -1221,55 +1142,49 @@ export function DeskPage() {
         {!handoverSuccess && checkResult && (
           <section aria-live="polite" className="space-y-4">
             {checkResult.status === 'ELIGIBLE' && (
-              <div className="rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-6 shadow-sm space-y-5">
-                <div className="flex items-start gap-4">
-                  <CheckCircle2 className="w-12 h-12 text-[#16A34A] shrink-0" />
+              <div className="rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-4 sm:p-6 shadow-sm space-y-4">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="w-10 h-10 text-[#16A34A] shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <h1 className="text-2xl font-bold text-[#14532D] leading-tight">
+                    <h1 className="text-xl sm:text-2xl font-bold text-[#14532D] leading-tight">
                       ELIGIBLE — READY TO SERVE
                     </h1>
                     {checkResult.out_of_wave && (
-                      <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] border border-[#D97706] px-3 py-1 text-sm font-bold text-amber-900">
-                        <Clock className="w-4 h-4 text-[#D97706]" />
+                      <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#D97706] px-2.5 py-0.5 text-xs font-bold text-amber-900">
+                        <Clock className="w-3.5 h-3.5 text-[#D97706]" />
                         Out-of-Wave
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-white border border-[#16A34A]/40 p-4 space-y-3">
+                <div className="rounded-xl bg-white border border-[#16A34A]/30 p-3.5 space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-base text-slate-600">First Name</span>
-                    <span className="text-2xl font-bold text-slate-900">
+                    <span className="text-sm text-slate-600">Recipient</span>
+                    <span className="text-2xl font-bold text-slate-900 text-right truncate">
                       {checkResult.recipient_first_name}
                     </span>
                   </div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-base text-slate-600">Group</span>
-                    <span className="text-lg font-semibold text-slate-900">
-                      {checkResult.group_name}
+                  <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="text-slate-600">Group</span>
+                    <span className="font-semibold text-slate-900 text-right">
+                      {checkResult.group_name} · Family of {checkResult.family_size}
                     </span>
                   </div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-base text-slate-600">Family Size</span>
-                    <span className="font-mono text-lg font-bold text-slate-900">
-                      {checkResult.family_size}
-                    </span>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-2 pt-2 border-t border-slate-200">
-                    <span className="text-base text-slate-600">Coupon Stub</span>
-                    <span className="font-mono text-base font-bold text-slate-800">
-                      Stub #{checkResult.stub_number} · {checkResult.code_6}
+                  <div className="flex items-baseline justify-between gap-2 text-sm pt-2 border-t border-slate-100">
+                    <span className="text-slate-600">Coupon Stub</span>
+                    <span className="font-mono font-bold text-slate-800">
+                      #{checkResult.stub_number} · {checkResult.code_6}
                     </span>
                   </div>
                 </div>
 
-                {/* Optional Representative / Home Delivery Toggle */}
-                <div className="rounded-xl bg-white border border-slate-300 p-4 space-y-3">
-                  <label className="flex items-center justify-between gap-3 cursor-pointer min-h-[44px]">
-                    <span className="flex items-center gap-2.5 text-base font-semibold text-slate-900">
-                      <UserCheck className="w-5 h-5 text-[#0F766E] shrink-0" />
-                      Collected by Representative / Home Delivery
+                {/* Compact Collected by Representative Toggle */}
+                <div className="rounded-xl bg-white border border-slate-200 px-3.5 py-2 space-y-2.5">
+                  <label className="flex items-center justify-between gap-3 cursor-pointer min-h-11">
+                    <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                      <UserCheck className="w-4 h-4 text-[#0F766E] shrink-0" />
+                      Collected by Representative
                     </span>
                     <input
                       type="checkbox"
@@ -1278,18 +1193,12 @@ export function DeskPage() {
                         setIsProxyCollection(e.target.checked);
                         setCollectorError(null);
                       }}
-                      className="w-6 h-6 rounded border-slate-300 text-[#0F766E] focus:ring-[#0F766E]"
+                      className="w-5 h-5 rounded border-slate-300 text-[#0F766E] focus:ring-[#0F766E]"
                     />
                   </label>
 
                   {isProxyCollection && (
-                    <div>
-                      <label
-                        htmlFor="collector-name-input"
-                        className="block text-base font-medium text-slate-700 mb-1.5"
-                      >
-                        Representative / Delivery Person Name
-                      </label>
+                    <div className="pb-1.5">
                       <input
                         id="collector-name-input"
                         type="text"
@@ -1298,11 +1207,12 @@ export function DeskPage() {
                           setCollectorName(e.target.value);
                           setCollectorError(null);
                         }}
-                        placeholder="Enter full name"
-                        className="w-full min-h-[56px] rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                        placeholder="Representative / delivery person name"
+                        aria-label="Representative or delivery person name"
+                        className="w-full h-12 rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
                       />
                       {collectorError && (
-                        <p className="text-sm font-semibold text-[#DC2626] mt-1.5">
+                        <p className="text-xs font-semibold text-[#DC2626] mt-1">
                           {collectorError}
                         </p>
                       )}
@@ -1311,62 +1221,64 @@ export function DeskPage() {
                 </div>
 
                 {claimError && (
-                  <div className="rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 text-base font-semibold text-[#991B1B]">
+                  <div className="rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 text-sm font-semibold text-[#991B1B]">
                     {claimError}
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  disabled={isClaiming}
-                  onClick={() => void handleConfirmHandover()}
-                  className="w-full min-h-[64px] rounded-xl bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-60 text-white font-bold text-lg px-6 py-4 flex items-center justify-center gap-2 shadow-sm transition-colors"
-                >
-                  {isClaiming ? (
-                    <>
-                      <Loader2 className="w-6 h-6 animate-spin" />
-                      Recording Handover...
-                    </>
-                  ) : (
-                    'CONFIRM HANDOVER & TEAR STUB'
-                  )}
-                </button>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    disabled={isClaiming}
+                    onClick={() => void handleConfirmHandover()}
+                    className="w-full h-14 rounded-xl bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-60 text-white font-semibold text-base px-5 flex items-center justify-center gap-2 shadow-sm transition-colors"
+                  >
+                    {isClaiming ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Recording Handover...
+                      </>
+                    ) : (
+                      'CONFIRM HANDOVER & TEAR STUB'
+                    )}
+                  </button>
 
-                <button
-                  type="button"
-                  disabled={isClaiming}
-                  onClick={handleResetToScanner}
-                  className="w-full min-h-[56px] rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-semibold text-base px-6 py-3"
-                >
-                  Cancel &amp; Scan Next Coupon
-                </button>
+                  <button
+                    type="button"
+                    disabled={isClaiming}
+                    onClick={handleResetToScanner}
+                    className="w-full h-11 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4"
+                  >
+                    Cancel &amp; Scan Next
+                  </button>
+                </div>
               </div>
             )}
 
             {checkResult.status === 'ALREADY_CLAIMED' && (
-              <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-6 shadow-sm space-y-5">
-                <div className="flex items-start gap-4">
-                  <XCircle className="w-12 h-12 text-[#DC2626] shrink-0" />
-                  <div>
-                    <h1 className="text-2xl font-bold text-[#991B1B] leading-tight">
+              <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
+                <div className="flex items-start gap-3">
+                  <XCircle className="w-10 h-10 text-[#DC2626] shrink-0" />
+                  <div className="min-w-0">
+                    <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
                       REJECTED — ALREADY CLAIMED
                     </h1>
-                    <p className="text-base text-[#7F1D1D] mt-1">
+                    <p className="text-sm sm:text-base text-[#7F1D1D] mt-1">
                       Do not hand over a package. This coupon has already been used.
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-white border border-[#DC2626]/40 p-4 space-y-2">
+                <div className="rounded-xl bg-white border border-[#DC2626]/30 p-3.5 space-y-2 text-sm">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-base text-slate-600">Claimed At</span>
-                    <span className="font-mono text-base font-bold text-slate-900 text-right">
+                    <span className="text-slate-600">Claimed At</span>
+                    <span className="font-mono font-bold text-slate-900 text-right">
                       {formatClaimTimestamp(checkResult.claimed_at)}
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-base text-slate-600">Claimed Table</span>
-                    <span className="text-lg font-bold text-slate-900">
+                    <span className="text-slate-600">Claimed Table</span>
+                    <span className="font-bold text-slate-900 text-right">
                       {checkResult.claimed_table_name ?? 'Unknown table'}
                     </span>
                   </div>
@@ -1375,7 +1287,7 @@ export function DeskPage() {
                 <button
                   type="button"
                   onClick={handleResetToScanner}
-                  className="w-full min-h-[56px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-lg px-6 py-3"
+                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                 >
                   Scan Next Coupon
                 </button>
@@ -1383,17 +1295,17 @@ export function DeskPage() {
             )}
 
             {checkResult.status === 'REVOKED' && (
-              <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-6 shadow-sm space-y-5">
-                <div className="flex items-start gap-4">
-                  <Ban className="w-12 h-12 text-[#DC2626] shrink-0" />
-                  <div>
-                    <h1 className="text-2xl font-bold text-[#991B1B] leading-tight">
+              <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
+                <div className="flex items-start gap-3">
+                  <Ban className="w-10 h-10 text-[#DC2626] shrink-0" />
+                  <div className="min-w-0">
+                    <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
                       REVOKED COUPON
                     </h1>
-                    <p className="text-lg font-semibold text-[#7F1D1D] mt-2">
+                    <p className="text-sm sm:text-base font-semibold text-[#7F1D1D] mt-1">
                       Revoked — Refer to Admin
                     </p>
-                    <p className="text-base text-[#7F1D1D] mt-1">
+                    <p className="text-sm text-[#7F1D1D] mt-1">
                       This coupon has been cancelled or replaced. Ask the recipient to check with the Event Admin.
                     </p>
                   </div>
@@ -1402,7 +1314,7 @@ export function DeskPage() {
                 <button
                   type="button"
                   onClick={handleResetToScanner}
-                  className="w-full min-h-[56px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-lg px-6 py-3"
+                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                 >
                   Scan Next Coupon
                 </button>
@@ -1410,28 +1322,28 @@ export function DeskPage() {
             )}
 
             {checkResult.status === 'WRONG_TABLE' && (
-              <div className="rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-6 shadow-sm space-y-5">
-                <div className="flex items-start gap-4">
-                  <AlertTriangle className="w-12 h-12 text-[#D97706] shrink-0" />
-                  <div>
-                    <h1 className="text-2xl font-bold text-amber-950 leading-tight">
+              <div className="rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 sm:p-6 shadow-sm space-y-4">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="w-10 h-10 text-[#D97706] shrink-0" />
+                  <div className="min-w-0">
+                    <h1 className="text-xl sm:text-2xl font-bold text-amber-950 leading-tight">
                       WRONG TABLE
                     </h1>
-                    <p className="text-base text-amber-900 mt-1">
+                    <p className="text-sm sm:text-base text-amber-900 mt-1">
                       This coupon belongs to a different service table.
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-white border border-[#D97706]/50 p-4 space-y-1.5">
-                  <p className="text-base text-slate-600">
-                    Please direct the recipient to:
+                <div className="rounded-xl bg-white border border-[#D97706]/40 p-3.5 space-y-1">
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    Direct recipient to
                   </p>
                   <p className="text-2xl font-bold text-slate-900">
                     {checkResult.assigned_table_name}
                   </p>
                   {checkResult.group_name && (
-                    <p className="text-base text-slate-700">
+                    <p className="text-sm text-slate-700">
                       Group: <span className="font-semibold">{checkResult.group_name}</span>
                     </p>
                   )}
@@ -1440,7 +1352,7 @@ export function DeskPage() {
                 <button
                   type="button"
                   onClick={handleResetToScanner}
-                  className="w-full min-h-[56px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-lg px-6 py-3"
+                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                 >
                   Scan Next Coupon
                 </button>
@@ -1448,14 +1360,14 @@ export function DeskPage() {
             )}
 
             {checkResult.status === 'OUT_OF_STOCK' && (
-              <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-6 shadow-sm space-y-5">
-                <div className="flex items-start gap-4">
-                  <PackageX className="w-12 h-12 text-[#DC2626] shrink-0" />
-                  <div>
-                    <h1 className="text-2xl font-bold text-[#991B1B] leading-tight">
+              <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
+                <div className="flex items-start gap-3">
+                  <PackageX className="w-10 h-10 text-[#DC2626] shrink-0" />
+                  <div className="min-w-0">
+                    <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
                       OUT OF STOCK
                     </h1>
-                    <p className="text-base text-[#7F1D1D] mt-1">
+                    <p className="text-sm sm:text-base text-[#7F1D1D] mt-1">
                       No packages remain in event stock. Please refer to the Event Admin before proceeding.
                     </p>
                   </div>
@@ -1464,7 +1376,7 @@ export function DeskPage() {
                 <button
                   type="button"
                   onClick={handleResetToScanner}
-                  className="w-full min-h-[56px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-lg px-6 py-3"
+                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                 >
                   Scan Next Coupon
                 </button>
@@ -1472,15 +1384,15 @@ export function DeskPage() {
             )}
 
             {checkResult.status === 'NOT_FOUND' && (
-              <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-6 shadow-sm space-y-5">
-                <div className="flex items-start gap-4">
-                  <SearchX className="w-12 h-12 text-[#DC2626] shrink-0" />
-                  <div>
-                    <h1 className="text-2xl font-bold text-[#991B1B] leading-tight">
+              <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
+                <div className="flex items-start gap-3">
+                  <SearchX className="w-10 h-10 text-[#DC2626] shrink-0" />
+                  <div className="min-w-0">
+                    <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
                       COUPON NOT FOUND
                     </h1>
-                    <p className="text-base text-[#7F1D1D] mt-1">
-                      No coupon matches that QR code or 6-character code for this event. Please check the code and try again.
+                    <p className="text-sm sm:text-base text-[#7F1D1D] mt-1">
+                      No coupon matches that QR code or 6-character code for this event.
                     </p>
                   </div>
                 </div>
@@ -1488,7 +1400,7 @@ export function DeskPage() {
                 <button
                   type="button"
                   onClick={handleResetToScanner}
-                  className="w-full min-h-[56px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-lg px-6 py-3"
+                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                 >
                   Scan Next Coupon
                 </button>
@@ -1496,14 +1408,14 @@ export function DeskPage() {
             )}
 
             {checkResult.status === 'EVENT_NOT_ACTIVE' && (
-              <div className="rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-6 shadow-sm space-y-5">
-                <div className="flex items-start gap-4">
-                  <AlertTriangle className="w-12 h-12 text-[#D97706] shrink-0" />
-                  <div>
-                    <h1 className="text-2xl font-bold text-amber-950 leading-tight">
+              <div className="rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 sm:p-6 shadow-sm space-y-4">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="w-10 h-10 text-[#D97706] shrink-0" />
+                  <div className="min-w-0">
+                    <h1 className="text-xl sm:text-2xl font-bold text-amber-950 leading-tight">
                       EVENT NOT ACTIVE
                     </h1>
-                    <p className="text-base text-amber-900 mt-1">
+                    <p className="text-sm sm:text-base text-amber-900 mt-1">
                       This event is currently <span className="font-semibold">{checkResult.event_status ?? 'inactive'}</span>. Handovers are paused until the Event Admin activates it.
                     </p>
                   </div>
@@ -1512,7 +1424,7 @@ export function DeskPage() {
                 <button
                   type="button"
                   onClick={handleResetToScanner}
-                  className="w-full min-h-[56px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-lg px-6 py-3"
+                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                 >
                   Scan Next Coupon
                 </button>
@@ -1523,72 +1435,87 @@ export function DeskPage() {
 
         {/* Primary Scanner & Manual Code Entry */}
         {!handoverSuccess && !checkResult && (
-          <section className="space-y-5">
-            <div className="rounded-2xl bg-white border border-slate-300 p-5 sm:p-6 shadow-sm space-y-4">
-              <div>
-                <h1 className="text-xl font-bold text-slate-900">
-                  Check Recipient Coupon
-                </h1>
-                <p className="text-base text-slate-600 mt-1">
-                  Scan the QR code on the coupon or type the 6-character code below.
-                </p>
-              </div>
+          <section className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-5 shadow-sm space-y-3.5">
+            {/* Segmented Toggle */}
+            <div
+              role="tablist"
+              aria-label="Coupon lookup mode"
+              className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={scanMode === 'qr'}
+                onClick={() => {
+                  setScanMode('qr');
+                  setScannerError(null);
+                  setLookupError(null);
+                  setIsScannerOpen(true);
+                }}
+                className={`min-h-11 rounded-lg px-3 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                  scanMode === 'qr'
+                    ? 'bg-white text-[#0F766E] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <QrCode className="w-4 h-4 shrink-0" />
+                Scan QR
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={scanMode === 'code'}
+                onClick={() => {
+                  setScanMode('code');
+                  setIsScannerOpen(false);
+                  setScannerError(null);
+                  setLookupError(null);
+                }}
+                className={`min-h-11 rounded-lg px-3 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                  scanMode === 'code'
+                    ? 'bg-white text-[#0F766E] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Type 6-Char Code
+              </button>
+            </div>
 
-              {!isScannerOpen ? (
-                <button
-                  type="button"
-                  disabled={isChecking}
-                  onClick={() => {
-                    setLookupError(null);
-                    setIsScannerOpen(true);
-                  }}
-                  className="w-full min-h-[56px] rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 text-white font-bold text-lg px-6 py-4 flex items-center justify-center gap-3 shadow-sm transition-colors"
-                >
-                  <Camera className="w-6 h-6" />
-                  SCAN COUPON QR
-                </button>
-              ) : (
-                <div className="space-y-3">
-                  <div className="overflow-hidden rounded-xl border-2 border-[#0F766E] bg-slate-950">
-                    <div id={QR_READER_ELEMENT_ID} className="w-full" />
+            {scanMode === 'qr' ? (
+              <div className="space-y-3">
+                {/* Compact Responsive Square Viewfinder */}
+                <div className="w-full max-w-[220px] aspect-square mx-auto rounded-xl overflow-hidden border-2 border-[#0F766E] bg-slate-950 relative flex items-center justify-center">
+                  {isScannerOpen ? (
+                    <div
+                      id={QR_READER_ELEMENT_ID}
+                      className="w-full h-full [&_video]:w-full [&_video]:h-full [&_video]:object-cover"
+                    />
+                  ) : (
+                    <div className="p-4 text-center space-y-2">
+                      <Camera className="w-8 h-8 text-slate-400 mx-auto" />
+                      <button
+                        type="button"
+                        disabled={isChecking}
+                        onClick={() => {
+                          setScannerError(null);
+                          setIsScannerOpen(true);
+                        }}
+                        className="min-h-11 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold px-3 py-2"
+                      >
+                        Start Camera
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {scannerError && (
+                  <div className="rounded-xl bg-[#FEF3C7] border border-[#D97706] px-3 py-2 text-xs sm:text-sm text-amber-950 text-center">
+                    {scannerError}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsScannerOpen(false)}
-                    className="w-full min-h-[56px] rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-900 font-semibold text-base px-6 py-3 flex items-center justify-center gap-2"
-                  >
-                    <X className="w-5 h-5" />
-                    Cancel Scan
-                  </button>
-                </div>
-              )}
+                )}
 
-              {scannerError && (
-                <div className="rounded-xl bg-[#FEF3C7] border border-[#D97706] p-3.5 text-base text-amber-950">
-                  {scannerError}
-                </div>
-              )}
-
-              <div className="relative py-2">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200" />
-                </div>
-                <div className="relative flex justify-center">
-                  <span className="bg-white px-3 text-sm font-medium text-slate-500">
-                    OR ENTER CODE MANUALLY
-                  </span>
-                </div>
-              </div>
-
-              <form onSubmit={handleManualCheck} className="space-y-3">
-                <label
-                  htmlFor="manual-code-input"
-                  className="flex items-center gap-2 text-base font-semibold text-slate-800"
-                >
-                  <Keyboard className="w-5 h-5 text-slate-500" />
-                  6-Character Coupon Code
-                </label>
-                <div className="flex flex-col sm:flex-row gap-3">
+                {/* Quick 6-Char Input Right Underneath */}
+                <form onSubmit={handleManualCheck} className="flex items-center gap-2">
                   <input
                     id="manual-code-input"
                     type="text"
@@ -1601,41 +1528,134 @@ export function DeskPage() {
                     autoCapitalize="characters"
                     autoComplete="off"
                     spellCheck={false}
-                    placeholder="e.g. A7K9M2"
-                    className="flex-1 min-h-[56px] rounded-xl border border-slate-300 bg-white px-4 font-mono text-2xl font-bold uppercase tracking-[0.2em] text-slate-900 placeholder:text-slate-400 placeholder:text-lg placeholder:tracking-normal focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                    placeholder="6-CHAR CODE"
+                    aria-label="6-character coupon code"
+                    className="flex-1 min-w-0 h-12 rounded-xl border border-slate-300 bg-white px-3 font-mono text-lg font-bold uppercase tracking-widest text-center text-slate-900 placeholder:text-slate-400 placeholder:text-xs placeholder:tracking-wider focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
                   />
                   <button
                     type="submit"
                     disabled={isChecking || manualCode.trim().length === 0}
-                    className="min-h-[56px] rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-base px-6 py-3 flex items-center justify-center gap-2 shrink-0 transition-colors"
+                    className="h-12 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-semibold text-sm px-4 flex items-center justify-center gap-1.5 shrink-0 transition-colors"
                   >
                     {isChecking ? (
-                      <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        Checking...
-                      </>
+                      <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      'Check Code'
+                      'Check'
                     )}
                   </button>
-                </div>
+                </form>
+              </div>
+            ) : (
+              <form onSubmit={handleManualCheck} className="space-y-3 pt-1">
+                <input
+                  id="manual-code-input"
+                  type="text"
+                  value={manualCode}
+                  onChange={(e) => {
+                    setManualCode(e.target.value.toUpperCase().replace(/\s+/g, ''));
+                    setLookupError(null);
+                  }}
+                  maxLength={6}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoFocus
+                  placeholder="A7K9M2"
+                  aria-label="6-character coupon code"
+                  className="w-full h-14 rounded-xl border-2 border-slate-300 bg-white px-4 text-2xl font-mono font-bold uppercase tracking-widest text-center text-slate-900 placeholder:text-slate-300 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                />
+                <button
+                  type="submit"
+                  disabled={isChecking || manualCode.trim().length === 0}
+                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors"
+                >
+                  {isChecking ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Checking...
+                    </>
+                  ) : (
+                    'Check Code'
+                  )}
+                </button>
               </form>
+            )}
 
-              {lookupError && (
-                <div className="rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3.5 text-base font-semibold text-[#991B1B]">
-                  {lookupError}
-                </div>
-              )}
+            {lookupError && (
+              <div className="rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 text-sm font-semibold text-[#991B1B]">
+                {lookupError}
+              </div>
+            )}
 
-              {isChecking && (
-                <div className="flex items-center justify-center gap-2 py-2 text-base font-medium text-[#0F766E]">
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Verifying coupon...
-                </div>
-              )}
-            </div>
+            {isChecking && (
+              <div className="flex items-center justify-center gap-2 py-1 text-sm font-medium text-[#0F766E]">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Verifying coupon...
+              </div>
+            )}
           </section>
         )}
+
+        {/* Offline Snapshot & Offline Mode Controls */}
+        <section className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CloudOff className="w-5 h-5 text-[#0F766E]" />
+              <span className="text-sm sm:text-base font-bold text-slate-900">
+                Offline Resilience
+              </span>
+            </div>
+
+            {snapshotMeta && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] border border-[#16A34A] px-2.5 py-0.5 text-xs font-bold text-[#14532D]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
+                Ready: {snapshotMeta.ticket_count} tickets
+              </span>
+            )}
+          </div>
+
+          {snapshotError && (
+            <div className="rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 text-xs sm:text-sm font-semibold text-[#991B1B]">
+              {snapshotError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={!isOnline || isPreparingSnapshot}
+              onClick={() => void handlePrepareSnapshot()}
+              className="w-full min-h-12 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-semibold text-sm px-4 py-2.5 flex items-center justify-center gap-2 transition-colors"
+            >
+              {isPreparingSnapshot ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Preparing...
+                </>
+              ) : (
+                <>
+                  <Download className="w-4 h-4" />
+                  Prepare Offline Snapshot
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isOfflineMode}
+              onClick={() => setIsOfflineMode((prev) => !prev)}
+              className={`w-full min-h-12 rounded-xl border-2 font-semibold text-sm px-4 py-2.5 flex items-center justify-center gap-2 transition-colors ${
+                isOfflineMode
+                  ? 'bg-[#FEF3C7] border-[#D97706] text-amber-950'
+                  : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+              }`}
+            >
+              <WifiOff className="w-4 h-4 shrink-0" />
+              Offline Mode: {isOfflineMode ? 'ON' : 'OFF'}
+            </button>
+          </div>
+        </section>
       </main>
     </div>
   );

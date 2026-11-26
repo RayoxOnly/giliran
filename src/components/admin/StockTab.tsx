@@ -161,10 +161,10 @@ export const StockTab: React.FC<StockTabProps> = ({
   const HealthIcon = stockHealth.icon;
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-300 bg-white p-6 shadow-sm sm:p-8">
+    <div className="min-w-0 space-y-6">
+      <section className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="text-xl font-bold text-slate-900">
                 Live Stock &amp; Handovers
@@ -176,14 +176,14 @@ export const StockTab: React.FC<StockTabProps> = ({
                 {stockHealth.label}
               </span>
             </div>
-            <p className="mt-1 text-base text-slate-600">
+            <p className="mt-1 hidden text-base text-slate-600 sm:block">
               Monitor remaining aid packages and completed handovers, refreshed
               automatically every 30 seconds.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 rounded-xl border border-slate-300 bg-[#F8FAFC] px-4 py-3 text-sm text-slate-700">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <div className="flex w-full min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-[#F8FAFC] px-4 py-3 text-sm text-slate-700 sm:w-auto sm:justify-start">
               <Clock className="h-4 w-4 text-slate-500" aria-hidden="true" />
               <span>Last updated:</span>
               <span className="font-mono font-semibold text-slate-900">
@@ -194,7 +194,7 @@ export const StockTab: React.FC<StockTabProps> = ({
               type="button"
               onClick={() => void handleManualRefresh()}
               disabled={isRefreshing}
-              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               <RefreshCw
                 className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -210,7 +210,7 @@ export const StockTab: React.FC<StockTabProps> = ({
             event.reserve_quota ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'
           }`}
         >
-          <div className="rounded-xl border border-slate-300 bg-[#F8FAFC] p-5">
+          <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-5 shadow-sm">
             <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-600">
               <Package className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
               Initial Stock
@@ -218,12 +218,12 @@ export const StockTab: React.FC<StockTabProps> = ({
             <p className="mt-2 font-mono text-3xl font-bold text-slate-900">
               {initialStock}
             </p>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 hidden text-sm text-slate-600 sm:block">
               Total {event.package_type} packages prepared
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-300 bg-[#F8FAFC] p-5">
+          <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-5 shadow-sm">
             <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-600">
               <PackageCheck
                 className="h-4 w-4 text-[#16A34A]"
@@ -234,12 +234,12 @@ export const StockTab: React.FC<StockTabProps> = ({
             <p className="mt-2 font-mono text-3xl font-bold text-[#166534]">
               {totalHandovers}
             </p>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 hidden text-sm text-slate-600 sm:block">
               Packages handed out at service desks
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-300 bg-[#F8FAFC] p-5">
+          <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-5 shadow-sm">
             <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-600">
               <Package className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
               Remaining Stock
@@ -247,13 +247,13 @@ export const StockTab: React.FC<StockTabProps> = ({
             <p className="mt-2 font-mono text-3xl font-bold text-slate-900">
               {remainingStock}
             </p>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 hidden text-sm text-slate-600 sm:block">
               Packages currently left in inventory
             </p>
           </div>
 
           {event.reserve_quota && (
-            <div className="rounded-xl border border-[#D97706] bg-[#FEF3C7]/40 p-5">
+            <div className="w-full min-w-0 rounded-2xl border border-[#D97706] bg-[#FEF3C7]/40 p-5 shadow-sm">
               <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-[#92400E]">
                 <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                 Reserved Quota
@@ -261,7 +261,7 @@ export const StockTab: React.FC<StockTabProps> = ({
               <p className="mt-2 font-mono text-3xl font-bold text-[#92400E]">
                 {reservedQuotaCount}
               </p>
-              <p className="mt-1 text-sm text-slate-700">
+              <p className="mt-1 hidden text-sm text-slate-700 sm:block">
                 Unserved families with active coupons ({unreservedStock} unreserved)
               </p>
             </div>
@@ -269,11 +269,11 @@ export const StockTab: React.FC<StockTabProps> = ({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-300 bg-white p-6 shadow-sm sm:p-8">
+      <section className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-8">
         <h3 className="text-lg font-bold text-slate-900">
           Distribution by Community Group
         </h3>
-        <p className="mt-1 text-base text-slate-600">
+        <p className="mt-1 hidden text-base text-slate-600 sm:block">
           Track how many families in each group have claimed their package versus
           still waiting.
         </p>

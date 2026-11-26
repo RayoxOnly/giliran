@@ -540,18 +540,124 @@ export function CouponsTab({
 
     return (
       <section className="overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
           <h3 className="text-lg font-bold text-slate-900">{title}</h3>
-          {headerAction}
+          <div className="w-full sm:w-auto">{headerAction}</div>
         </div>
 
         {rows.length === 0 ? (
-          <div className="p-8 text-center text-base text-slate-600">
+          <div className="p-6 text-center text-base text-slate-600 sm:p-8">
             {emptyMessage}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left">
+          <>
+            {/* Mobile Cards (< 768px) */}
+            <div className="space-y-3 p-4 md:hidden">
+              {rows.map(({ recipient, group, table, ticket, whatsappHref }) => {
+                const isReissuing = reissuingRecipientId === recipient.id;
+                const isSent = Boolean(sentWhatsAppIds[recipient.id]);
+
+                return (
+                  <article
+                    key={recipient.id}
+                    className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="break-words text-base font-bold text-slate-900">
+                          {recipient.name}
+                        </div>
+                        {isWhatsApp && recipient.phone && (
+                          <div className="mt-0.5 text-sm text-slate-600">
+                            {recipient.phone}
+                          </div>
+                        )}
+                      </div>
+                      <div className="shrink-0">
+                        {renderStatusBadge(ticket?.status ?? 'unissued')}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                        {group?.name ?? 'Unassigned'} ·{' '}
+                        {formatWaveWindow(group?.wave_start, group?.wave_end)} ·{' '}
+                        {table?.name ?? 'No table'}
+                      </span>
+
+                      {isWhatsApp && isSent && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+                          <Check
+                            className="h-3.5 w-3.5 text-emerald-600"
+                            aria-hidden="true"
+                          />
+                          Sent
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3">
+                      <div>
+                        <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                          Stub #
+                        </span>
+                        <span className="font-mono text-base font-semibold text-slate-900">
+                          {ticket ? formatStubNumber(ticket.stub_number) : '—'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                          Code
+                        </span>
+                        <span className="font-mono text-base font-bold tracking-wider text-slate-900">
+                          {ticket ? ticket.code_6 : '—'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {(isWhatsApp && whatsappHref) ||
+                    (ticket && ticket.status !== 'claimed') ? (
+                      <div className="flex flex-col gap-2 pt-1">
+                        {isWhatsApp && whatsappHref && (
+                          <a
+                            href={whatsappHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => markWhatsAppSent(recipient.id)}
+                            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 px-4 py-2.5 text-base font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
+                          >
+                            <MessageCircle
+                              className="h-5 w-5 text-emerald-700"
+                              aria-hidden="true"
+                            />
+                            Share via WhatsApp
+                          </a>
+                        )}
+
+                        {ticket && ticket.status !== 'claimed' && (
+                          <button
+                            type="button"
+                            onClick={() => handleReissue(recipient)}
+                            disabled={isReissuing}
+                            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <RotateCcw
+                              className={`h-4 w-4 ${isReissuing ? 'animate-spin' : ''}`}
+                              aria-hidden="true"
+                            />
+                            {isReissuing ? 'Reissuing...' : 'Reissue'}
+                          </button>
+                        )}
+                      </div>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table (>= 768px) */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-sm font-semibold uppercase tracking-wide text-slate-700">
                   <th className="px-4 py-3">
@@ -659,6 +765,7 @@ export function CouponsTab({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     );
@@ -671,7 +778,7 @@ export function CouponsTab({
         {/* Top Amber Security Notice */}
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-xl border-2 border-[#D97706] bg-[#FEF3C7] p-4 text-slate-900 shadow-sm"
+          className="hidden items-start gap-3 rounded-xl border-2 border-[#D97706] bg-[#FEF3C7] p-4 text-slate-900 shadow-sm sm:flex"
         >
           <ShieldAlert
             className="mt-0.5 h-6 w-6 shrink-0 text-[#D97706]"
@@ -711,10 +818,10 @@ export function CouponsTab({
         )}
 
         {/* Controls Card / Top Action Bar */}
-        <section className="rounded-xl border border-slate-300 bg-white p-5 shadow-sm">
+        <section className="rounded-xl border border-slate-300 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-col gap-5">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
+            <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+              <div className="min-w-0">
                 <h2 className="text-xl font-bold text-slate-900">
                   Coupon Batch &amp; Print Controls
                 </h2>
@@ -729,12 +836,12 @@ export function CouponsTab({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto">
                 <button
                   type="button"
                   onClick={handleGenerateCoupons}
                   disabled={isGenerating || recipients.length === 0}
-                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
                 >
                   {isGenerating ? (
                     <RefreshCw
@@ -751,7 +858,7 @@ export function CouponsTab({
                   type="button"
                   onClick={() => handlePrintWithScope('no_phone')}
                   disabled={printableNoPhoneCount === 0}
-                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
                 >
                   <Printer className="h-5 w-5" aria-hidden="true" />
                   Print No-Phone Coupons Only ({noPhoneRows.length})
@@ -761,7 +868,7 @@ export function CouponsTab({
                   type="button"
                   onClick={handleOpenGuidedModal}
                   disabled={sendableWhatsAppCount === 0}
-                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border-2 border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] shadow-sm transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] shadow-sm transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
                 >
                   <MessageCircle className="h-5 w-5" aria-hidden="true" />
                   Send All via WhatsApp ({whatsappRows.length})
@@ -771,7 +878,7 @@ export function CouponsTab({
                   type="button"
                   onClick={() => handlePrintWithScope('all')}
                   disabled={printableAllCount === 0}
-                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-800 shadow-sm transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-800 shadow-sm transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
                 >
                   <Printer className="h-5 w-5" aria-hidden="true" />
                   Print All Coupons
@@ -781,7 +888,7 @@ export function CouponsTab({
 
             <div className="grid grid-cols-1 gap-4 border-t border-slate-200 pt-4 md:grid-cols-2">
               {/* Group Filter */}
-              <div className="flex flex-col gap-1.5">
+              <div className="flex min-w-0 flex-col gap-1.5">
                 <label
                   htmlFor="coupon-group-filter"
                   className="text-base font-semibold text-slate-800"
@@ -792,7 +899,7 @@ export function CouponsTab({
                   id="coupon-group-filter"
                   value={selectedGroupId}
                   onChange={(e) => setSelectedGroupId(e.target.value)}
-                  className="min-h-[56px] rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                  className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 sm:min-h-[56px]"
                 >
                   <option value="all">
                     All Groups ({recipients.length} recipients)
@@ -806,12 +913,12 @@ export function CouponsTab({
               </div>
 
               {/* Reserve Quota Toggle */}
-              <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-300 bg-slate-50 px-4 py-3">
-                <div>
+              <div className="flex min-w-0 items-center justify-between gap-4 rounded-xl border border-slate-300 bg-slate-50 px-4 py-3">
+                <div className="min-w-0">
                   <span className="block text-base font-semibold text-slate-900">
                     Reserve package quota during assigned wave
                   </span>
-                  <span className="block text-sm text-slate-600">
+                  <span className="hidden text-sm text-slate-600 sm:block">
                     Prints a reservation guarantee on each coupon.
                   </span>
                 </div>
@@ -849,7 +956,7 @@ export function CouponsTab({
               type="button"
               onClick={() => handlePrintWithScope('no_phone')}
               disabled={printableNoPhoneCount === 0}
-              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
             >
               <Printer className="h-5 w-5" aria-hidden="true" />
               Print All No-Phone Coupons
@@ -869,7 +976,7 @@ export function CouponsTab({
               type="button"
               onClick={handleOpenGuidedModal}
               disabled={sendableWhatsAppCount === 0}
-              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border-2 border-[#0F766E] bg-white px-5 py-2.5 text-base font-semibold text-[#0F766E] shadow-sm transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#0F766E] bg-white px-5 py-2.5 text-base font-semibold text-[#0F766E] shadow-sm transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
             >
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
               Start Guided WhatsApp Send
@@ -886,7 +993,7 @@ export function CouponsTab({
           aria-labelledby="guided-whatsapp-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-slate-300 bg-white p-6 shadow-xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-300 bg-white p-4 shadow-xl sm:p-6">
             <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
               <div>
                 <h3

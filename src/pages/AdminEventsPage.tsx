@@ -301,20 +301,20 @@ export function AdminEventsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
-      <header className="border-b border-slate-300 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+    <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] text-slate-900">
+      <header className="border-b border-slate-200/80 bg-white">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6">
           <Link
             to="/admin/events"
             aria-label="Giliran My Events"
-            className="inline-flex items-center"
+            className="inline-flex min-h-11 shrink-0 items-center"
           >
             <Logo />
           </Link>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
             {userEmail && (
-              <span className="rounded-xl border border-slate-300 bg-[#F8FAFC] px-4 py-2 text-base font-medium text-slate-700">
+              <span className="max-w-full truncate rounded-xl border border-slate-200/80 bg-[#F8FAFC] px-3 py-2 text-sm font-medium text-slate-700 sm:px-4 sm:text-base">
                 {userEmail}
               </span>
             )}
@@ -322,7 +322,7 @@ export function AdminEventsPage() {
               type="button"
               onClick={handleSignOut}
               disabled={signingOut}
-              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-base font-bold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 text-sm font-bold text-slate-800 shadow-sm transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:px-5 sm:text-base"
             >
               {signingOut ? (
                 <>
@@ -370,7 +370,7 @@ export function AdminEventsPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#115E59]"
+            className="inline-flex min-h-[56px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#115E59] sm:w-auto"
           >
             <span>+ Create New Event</span>
           </button>
@@ -378,7 +378,7 @@ export function AdminEventsPage() {
 
         <section aria-label="Events list" className="mt-8">
           {loadingEvents ? (
-            <div className="rounded-2xl border border-slate-300 bg-white p-10 text-center shadow-sm">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center shadow-sm">
               <Loader2
                 className="mx-auto h-8 w-8 animate-spin text-[#0F766E]"
                 aria-hidden="true"
@@ -397,14 +397,14 @@ export function AdminEventsPage() {
                   className="mt-0.5 h-6 w-6 shrink-0 text-[#DC2626]"
                   aria-hidden="true"
                 />
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <h2 className="text-lg font-bold">Could not load events</h2>
                   <p className="mt-1 text-base">{fetchError}</p>
                   {userId && (
                     <button
                       type="button"
                       onClick={() => void loadEvents(userId)}
-                      className="mt-4 inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-[#DC2626] bg-white px-5 text-base font-bold text-[#991B1B] transition-colors hover:bg-red-50"
+                      className="mt-4 inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border border-[#DC2626] bg-white px-5 text-base font-bold text-[#991B1B] transition-colors hover:bg-red-50 sm:w-auto"
                     >
                       <RefreshCw className="h-5 w-5" aria-hidden="true" />
                       <span>Try Again</span>
@@ -414,8 +414,8 @@ export function AdminEventsPage() {
               </div>
             </div>
           ) : events.length === 0 ? (
-            <div className="rounded-2xl border-2 border-slate-300 bg-white p-8 text-center shadow-sm sm:p-12">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-300 bg-[#F8FAFC] text-[#0F766E]">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm sm:p-12">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200/80 bg-[#F8FAFC] text-[#0F766E]">
                 <Calendar className="h-7 w-7" aria-hidden="true" />
               </div>
               <h2 className="mt-5 text-xl font-bold text-slate-900">
@@ -427,7 +427,7 @@ export function AdminEventsPage() {
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="mt-6 inline-flex min-h-[56px] items-center justify-center rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59]"
+                className="mt-6 inline-flex min-h-[56px] w-full items-center justify-center rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59] sm:w-auto"
               >
                 + Create New Event
               </button>
@@ -442,11 +442,11 @@ export function AdminEventsPage() {
                   <article
                     key={eventItem.id}
                     onClick={() => navigate(`/admin/events/${eventItem.id}`)}
-                    className="flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-300 bg-white p-6 shadow-sm transition-colors hover:border-[#0F766E]"
+                    className="flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-colors hover:border-[#0F766E] sm:p-6"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-start justify-between gap-3">
-                        <h2 className="text-xl font-bold text-slate-900">
+                        <h2 className="min-w-0 break-words text-xl font-bold text-slate-900">
                           {eventItem.name}
                         </h2>
                         <span
@@ -523,9 +523,9 @@ export function AdminEventsPage() {
           aria-modal="true"
           aria-labelledby="create-event-title"
         >
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border-2 border-slate-300 bg-white p-6 shadow-xl sm:p-8">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xl sm:p-8">
             <div className="flex items-start justify-between gap-4">
-              <div>
+              <div className="min-w-0">
                 <h2
                   id="create-event-title"
                   className="text-2xl font-bold text-slate-900"
@@ -541,7 +541,7 @@ export function AdminEventsPage() {
                 onClick={closeCreateModal}
                 disabled={creating}
                 aria-label="Close modal"
-                className="inline-flex min-h-[56px] min-w-[56px] items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50"
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 sm:min-h-[56px] sm:min-w-[56px]"
               >
                 <X className="h-6 w-6" aria-hidden="true" />
               </button>
@@ -680,14 +680,14 @@ export function AdminEventsPage() {
                   type="button"
                   onClick={closeCreateModal}
                   disabled={creating}
-                  className="inline-flex min-h-[56px] items-center justify-center rounded-xl border border-slate-300 bg-white px-6 text-base font-bold text-slate-800 transition-colors hover:bg-slate-100 disabled:opacity-50"
+                  className="inline-flex min-h-[56px] w-full items-center justify-center rounded-xl border border-slate-200/80 bg-white px-6 text-base font-bold text-slate-800 transition-colors hover:bg-slate-100 disabled:opacity-50 sm:w-auto"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   {creating ? (
                     <>

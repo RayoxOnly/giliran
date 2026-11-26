@@ -419,16 +419,16 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
   return (
     <div>
       {/* Interactive Screen UI */}
-      <div className="space-y-6 print:hidden">
+      <div className="min-w-0 space-y-6 print:hidden">
         {/* Section 1: Three-Way Reconciliation */}
-        <section className="rounded-xl border border-slate-300 bg-white p-6 shadow-sm">
+        <section className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
           <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+            <div className="min-w-0">
               <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
                 <ClipboardCheck className="h-6 w-6 text-[#0F766E]" />
                 Three-Way Reconciliation
               </h2>
-              <p className="mt-1 text-base text-slate-600">
+              <p className="mt-1 hidden text-base text-slate-600 sm:block">
                 Enter the physical stub and remaining package counts to verify they match digital handovers.
               </p>
             </div>
@@ -442,7 +442,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
 
           {/* Physical Count Inputs */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="physical-torn-stubs"
                 className="mb-1.5 block text-base font-semibold text-slate-800"
@@ -458,11 +458,11 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                 value={physicalTornStubsInput}
                 onChange={(e) => setPhysicalTornStubsInput(e.target.value)}
                 placeholder="Enter counted torn stubs"
-                className="min-h-[56px] w-full rounded-lg border border-slate-300 bg-white px-4 font-mono text-lg font-semibold text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                className="min-h-[56px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-4 font-mono text-lg font-semibold text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="remaining-physical-packages"
                 className="mb-1.5 block text-base font-semibold text-slate-800"
@@ -478,38 +478,38 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                 value={remainingPackagesInput}
                 onChange={(e) => setRemainingPackagesInput(e.target.value)}
                 placeholder="Enter remaining packages on site"
-                className="min-h-[56px] w-full rounded-lg border border-slate-300 bg-white px-4 font-mono text-lg font-semibold text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                className="min-h-[56px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-4 font-mono text-lg font-semibold text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
               />
             </div>
           </div>
 
           {/* Three Numbers Comparison Strip */}
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm">
               <div className="text-base font-medium text-slate-600">
                 1. Digital Handovers
               </div>
               <div className="mt-1 font-mono text-3xl font-bold text-slate-900">
                 {digitalHandovers}
               </div>
-              <div className="mt-1 text-sm text-slate-500">
+              <div className="mt-1 hidden text-sm text-slate-500 sm:block">
                 Recorded scans &amp; manual claims
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm">
               <div className="text-base font-medium text-slate-600">
                 2. Physical Torn Stubs
               </div>
               <div className="mt-1 font-mono text-3xl font-bold text-slate-900">
                 {physicalTornStubs !== null ? physicalTornStubs : '—'}
               </div>
-              <div className="mt-1 text-sm text-slate-500">
+              <div className="mt-1 hidden text-sm text-slate-500 sm:block">
                 Manual count from collection box
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm">
               <div className="text-base font-medium text-slate-600">
                 3. Physical Outbound
               </div>
@@ -609,24 +609,24 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
 
           {/* Drill-down Trace Table (shown on variance, or expandable/searchable for audit) */}
           {hasAllThreeInputs && !isBalanced && (
-            <div className="mt-6 rounded-xl border border-slate-300 bg-white p-4">
+            <div className="mt-6 w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-lg font-bold text-slate-900">
                     Handover Trace Table
                   </h3>
-                  <p className="text-base text-slate-600">
+                  <p className="hidden text-base text-slate-600 sm:block">
                     Check each digital handover by stub number, table, timestamp, and collector.
                   </p>
                 </div>
-                <div className="relative w-full sm:w-72">
+                <div className="relative w-full min-w-0 sm:w-72">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     value={traceSearch}
                     onChange={(e) => setTraceSearch(e.target.value)}
                     placeholder="Filter stub, table, collector..."
-                    className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                    className="min-h-[44px] w-full min-w-0 rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
                   />
                 </div>
               </div>
@@ -685,18 +685,18 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
         </section>
 
         {/* Section 2: Operational Summary Counters */}
-        <section className="rounded-xl border border-slate-300 bg-white p-6 shadow-sm">
+        <section className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
           <div className="mb-4">
             <h2 className="text-xl font-bold text-slate-900">
               Operational Summary
             </h2>
-            <p className="mt-1 text-base text-slate-600">
+            <p className="mt-1 hidden text-base text-slate-600 sm:block">
               Key exceptions and special handling counts recorded during distribution.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-700">
                   Duplicate Attempts Blocked
@@ -708,7 +708,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-700">
                   Incidents Logged
@@ -730,7 +730,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-700">
                   Reissued Coupons
@@ -742,7 +742,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-700">
                   Representative / Home-Delivery
@@ -754,7 +754,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-700">
                   Out-of-Wave Handovers
@@ -769,12 +769,12 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
         </section>
 
         {/* Section 3: PII-Free Exports */}
-        <section className="rounded-xl border border-slate-300 bg-white p-6 shadow-sm">
+        <section className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
           <div className="mb-4">
             <h2 className="text-xl font-bold text-slate-900">
               PII-Free Reports &amp; Donor Summary
             </h2>
-            <p className="mt-1 text-base text-slate-600">
+            <p className="mt-1 hidden text-base text-slate-600 sm:block">
               Download or print aggregate reconciliation reports with zero recipient names or phone numbers.
             </p>
           </div>
@@ -783,7 +783,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 text-base font-semibold text-slate-900 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30"
+              className="inline-flex min-h-[56px] w-full min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 text-base font-semibold text-slate-900 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30"
             >
               <Download className="h-5 w-5 text-[#0F766E]" />
               Export CSV Report
@@ -792,7 +792,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
             <button
               type="button"
               onClick={handlePrintDonorSummary}
-              className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-5 text-base font-semibold text-white transition hover:bg-[#0D655E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/40"
+              className="inline-flex min-h-[56px] w-full min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-5 text-base font-semibold text-white transition hover:bg-[#0D655E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/40"
             >
               <Printer className="h-5 w-5" />
               Print PII-Free Donor Summary
@@ -801,13 +801,13 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
         </section>
 
         {/* Section 4: Close Event & Data Retention */}
-        <section className="rounded-xl border border-slate-300 bg-white p-6 shadow-sm">
+        <section className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
           <div className="mb-4">
             <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
               <Lock className="h-6 w-6 text-[#0F766E]" />
               Close Event &amp; Data Retention
             </h2>
-            <p className="mt-1 text-base text-slate-600">
+            <p className="mt-1 hidden text-base text-slate-600 sm:block">
               Lock all volunteer desk links and apply your chosen recipient data retention policy.
             </p>
           </div>
@@ -873,7 +873,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <label
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                  className={`flex w-full min-w-0 cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${
                     retentionMode === 'anonymize'
                       ? 'border-[#0F766E] bg-teal-50/50 ring-2 ring-[#0F766E]/20'
                       : 'border-slate-300 bg-white hover:bg-slate-50'
@@ -887,7 +887,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                     onChange={() => setRetentionMode('anonymize')}
                     className="mt-1 h-5 w-5 accent-[#0F766E]"
                   />
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-base font-bold text-slate-900">
                       Anonymize (Default)
                     </div>
@@ -902,7 +902,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                 </label>
 
                 <label
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                  className={`flex w-full min-w-0 cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${
                     retentionMode === 'lpj_archive'
                       ? 'border-[#0F766E] bg-teal-50/50 ring-2 ring-[#0F766E]/20'
                       : 'border-slate-300 bg-white hover:bg-slate-50'
@@ -916,7 +916,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                     onChange={() => setRetentionMode('lpj_archive')}
                     className="mt-1 h-5 w-5 accent-[#0F766E]"
                   />
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-base font-bold text-slate-900">
                       <Archive className="h-4 w-4 text-[#0F766E]" />
                       LPJ Archive
@@ -931,7 +931,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
               {retentionMode === 'lpj_archive' && (
                 <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-                    <div className="flex-1">
+                    <div className="min-w-0 flex-1">
                       <label
                         htmlFor="retention-end-date"
                         className="mb-1.5 block text-base font-semibold text-slate-900"
@@ -943,7 +943,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                         type="date"
                         value={retentionEndDate}
                         onChange={(e) => setRetentionEndDate(e.target.value)}
-                        className="min-h-[48px] w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 sm:max-w-xs"
+                        className="min-h-[48px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 font-mono text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 sm:max-w-xs"
                       />
                     </div>
                     <div className="flex items-start gap-2 text-base text-amber-950 sm:flex-[2]">

@@ -302,17 +302,17 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
   }, [incidents]);
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-300 bg-white p-6 shadow-sm sm:p-8">
+    <div className="min-w-0 space-y-6">
+      <section className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-8">
         <div className="flex items-start gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-[#F8FAFC] text-[#0F766E]">
             <FileWarning className="h-6 w-6" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-xl font-bold text-slate-900">
               Log Field Incident
             </h2>
-            <p className="mt-1 text-base text-slate-600">
+            <p className="mt-1 hidden text-base text-slate-600 sm:block">
               Record duplicate coupon attempts, suspected photocopies, or queue
               conflicts for audit and resolution.
             </p>
@@ -359,7 +359,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
 
         <form onSubmit={(e) => void handleSubmitIncident(e)} className="mt-6 space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="incident-code6"
                 className="block text-sm font-semibold text-slate-800"
@@ -373,11 +373,11 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
                 value={codeSearch}
                 onChange={(e) => handleCodeSearchChange(e.target.value)}
                 placeholder="e.g. A7K2M9"
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 font-mono text-base uppercase text-slate-900 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none"
+                className="mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 font-mono text-base uppercase text-slate-900 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="incident-ticket-select"
                 className="block text-sm font-semibold text-slate-800"
@@ -388,7 +388,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
                 id="incident-ticket-select"
                 value={resolvedSelectedTicket?.id ?? selectedTicketId}
                 onChange={(e) => handleTicketSelectChange(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none"
+                className="mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none"
               >
                 <option value="">-- Choose a ticket --</option>
                 {sortedTickets.map((ticket) => {
@@ -405,7 +405,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="incident-type"
                 className="block text-sm font-semibold text-slate-800"
@@ -416,7 +416,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
                 id="incident-type"
                 value={incidentType}
                 onChange={(e) => setIncidentType(e.target.value as IncidentType)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none"
+                className="mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none"
               >
                 <option value="duplicate_coupon">Duplicate Coupon</option>
                 <option value="photocopy">Photocopy</option>
@@ -425,7 +425,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="incident-status"
                 className="block text-sm font-semibold text-slate-800"
@@ -436,7 +436,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
                 id="incident-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as IncidentStatus)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none"
+                className="mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none"
               >
                 <option value="open">Open</option>
                 <option value="resolved">Resolved</option>
@@ -444,7 +444,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
             </div>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="incident-notes"
               className="block text-sm font-semibold text-slate-800"
@@ -457,7 +457,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
               value={adminNotes}
               onChange={(e) => setAdminNotes(e.target.value)}
               placeholder="Describe what happened at the service desk and how it was verified..."
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none"
+              className="mt-1.5 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none"
             />
           </div>
 
@@ -465,7 +465,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               {isSubmitting ? 'Saving Incident...' : 'Log Incident'}
             </button>
@@ -473,13 +473,13 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
         </form>
       </section>
 
-      <section className="rounded-2xl border border-slate-300 bg-white p-6 shadow-sm sm:p-8">
+      <section className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h3 className="text-lg font-bold text-slate-900">
               Reported Incidents ({sortedIncidents.length})
             </h3>
-            <p className="mt-1 text-base text-slate-600">
+            <p className="mt-1 hidden text-base text-slate-600 sm:block">
               Toggle resolution status or reissue a fresh coupon for the genuine
               recipient in one click.
             </p>
@@ -504,10 +504,10 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
               return (
                 <article
                   key={incident.id}
-                  className="rounded-xl border border-slate-300 bg-[#F8FAFC] p-5"
+                  className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-4 shadow-sm sm:p-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="space-y-2">
+                    <div className="min-w-0 flex-1 space-y-2">
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-bold ${
@@ -550,12 +550,12 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                       <button
                         type="button"
                         onClick={() => void handleToggleStatus(incident)}
                         disabled={isToggling}
-                        className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-800 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-800 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                       >
                         {isToggling
                           ? 'Updating...'
@@ -570,7 +570,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
                           void handleReissueForRecipient(incident, recipient)
                         }
                         disabled={isReissuing || !recipient}
-                        className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                       >
                         <RotateCcw
                           className={`h-5 w-5 ${isReissuing ? 'animate-spin' : ''}`}
