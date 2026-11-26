@@ -108,3 +108,22 @@ npm run preview
 | `/` | Halaman utama (*Landing Page*) berisi informasi singkat tentang GILIRAN, alur kerja, dan tombol masuk untuk Admin. Dapat diakses tanpa konfigurasi Supabase. |
 | `/login` | Halaman masuk (*Sign In*) dan pendaftaran (*Sign Up*) khusus Admin Acara menggunakan Supabase Auth. |
 | `/admin/events` | Halaman **My Events** yang dilindungi autentikasi (*Protected Route*). Hanya dapat diakses setelah Admin berhasil masuk melalui `/login`. |
+| `/desk` | Halaman scanner QR / kode kupon untuk petugas meja menggunakan link `?t=TABLE_TOKEN` (tanpa login). |
+| `/ticket` | Halaman tiket digital publik menggunakan link `?t=TICKET_TOKEN` (tanpa login). |
+
+---
+
+## 7. Deploy ke Vercel
+
+Proyek ini sudah dilengkapi [vercel.json](vercel.json) untuk *routing* SPA React Router dan header PWA (`sw.js`, `manifest.webmanifest`).
+
+1. Push kode ke GitHub, lalu buka [vercel.com](https://vercel.com) → **Add New… → Project** dan pilih repositori `giliran`.
+2. Pastikan konfigurasi build:
+   - **Framework Preset:** `Vite`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+3. Buka bagian **Environment Variables** sebelum klik **Deploy**, lalu tambahkan:
+   - `VITE_SUPABASE_URL` = URL project Supabase kamu
+   - `VITE_SUPABASE_ANON_KEY` = Publishable / Anon key Supabase kamu
+4. Klik **Deploy**.
+5. Setelah mendapatkan domain Vercel (misalnya `https://giliran.vercel.app`), buka dashboard Supabase → **Authentication → URL Configuration**, lalu tambahkan domain Vercel tersebut ke **Site URL** dan **Redirect URLs**.
