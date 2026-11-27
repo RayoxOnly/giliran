@@ -1,7 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
-  AlertTriangle,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -14,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { StatusBadge } from '../ui/MotionPrimitives';
 import type {
   Event,
   Group,
@@ -558,7 +558,7 @@ export function RecipientsTab({
           <button
             type="button"
             onClick={handleDownloadTemplate}
-            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 sm:min-h-[56px] sm:w-auto"
+            className="btn-tactile inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 sm:min-h-[56px] sm:w-auto"
           >
             <Download className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
             Download CSV Template
@@ -600,7 +600,7 @@ export function RecipientsTab({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 sm:min-h-[56px] sm:w-auto"
+            className="btn-tactile mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 sm:min-h-[56px] sm:w-auto"
           >
             <Upload className="h-5 w-5" aria-hidden="true" />
             Choose CSV File
@@ -610,7 +610,7 @@ export function RecipientsTab({
         {uploadError && (
           <div
             role="alert"
-            className="mt-4 flex items-center gap-3 rounded-lg border border-[#DC2626] bg-[#FEE2E2] px-4 py-3 text-base font-medium text-[#DC2626]"
+            className="animate-pop-in mt-4 flex items-center gap-3 rounded-lg border border-[#DC2626] bg-[#FEE2E2] px-4 py-3 text-base font-medium text-[#DC2626]"
           >
             <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{uploadError}</span>
@@ -706,7 +706,7 @@ export function RecipientsTab({
             <div className="flex items-end">
               <button
                 type="submit"
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-4 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 sm:min-h-[56px]"
+                className="btn-tactile inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-4 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 sm:min-h-[56px]"
               >
                 <Plus className="h-5 w-5" aria-hidden="true" />
                 Add to List
@@ -720,7 +720,7 @@ export function RecipientsTab({
       {saveSuccess && (
         <div
           role="status"
-          className="flex items-center gap-3 rounded-xl border border-[#16A34A] bg-[#DCFCE7] px-5 py-4 text-base font-semibold text-[#16A34A]"
+          className="animate-pop-in flex items-center gap-3 rounded-xl border border-[#16A34A] bg-[#DCFCE7] px-5 py-4 text-base font-semibold text-[#16A34A]"
         >
           <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span>{saveSuccess}</span>
@@ -730,7 +730,7 @@ export function RecipientsTab({
       {saveError && (
         <div
           role="alert"
-          className="flex items-center gap-3 rounded-xl border border-[#DC2626] bg-[#FEE2E2] px-5 py-4 text-base font-semibold text-[#DC2626]"
+          className="animate-pop-in flex items-center gap-3 rounded-xl border border-[#DC2626] bg-[#FEE2E2] px-5 py-4 text-base font-semibold text-[#DC2626]"
         >
           <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span>{saveError}</span>
@@ -756,7 +756,7 @@ export function RecipientsTab({
               type="button"
               disabled={validCount === 0 || isSaving}
               onClick={() => void handleSaveValidRecipients()}
-              className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 sm:min-h-[56px] sm:w-auto"
+              className="btn-tactile inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 sm:min-h-[56px] sm:w-auto"
             >
               {isSaving ? (
                 <>
@@ -783,33 +783,16 @@ export function RecipientsTab({
                 className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
               >
                 <div className="flex items-center justify-between gap-2">
-                  {row.status === 'missing' && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-3 py-1 text-sm font-semibold text-[#DC2626]">
-                      <AlertCircle
-                        className="h-4 w-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                      {row.reason}
-                    </span>
-                  )}
-                  {row.status === 'duplicate' && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3 py-1 text-sm font-semibold text-[#D97706]">
-                      <AlertTriangle
-                        className="h-4 w-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                      {row.reason}
-                    </span>
-                  )}
-                  {row.status === 'valid' && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-sm font-semibold text-[#16A34A]">
-                      <CheckCircle2
-                        className="h-4 w-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                      {row.reason}
-                    </span>
-                  )}
+                  <StatusBadge
+                    variant={
+                      row.status === 'missing'
+                        ? 'danger'
+                        : row.status === 'duplicate'
+                          ? 'warning'
+                          : 'success'
+                    }
+                    label={row.reason}
+                  />
                 </div>
 
                 <div className="space-y-3">
@@ -897,7 +880,7 @@ export function RecipientsTab({
                 <button
                   type="button"
                   onClick={() => handleRemoveStagedRow(row.localId)}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+                  className="btn-tactile inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                   Remove
@@ -931,33 +914,16 @@ export function RecipientsTab({
                   return (
                     <tr key={row.localId} className={rowBg}>
                       <td className="py-3 pr-3 align-middle">
-                        {row.status === 'missing' && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-3 py-1 text-sm font-semibold text-[#DC2626]">
-                            <AlertCircle
-                              className="h-4 w-4 shrink-0"
-                              aria-hidden="true"
-                            />
-                            {row.reason}
-                          </span>
-                        )}
-                        {row.status === 'duplicate' && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3 py-1 text-sm font-semibold text-[#D97706]">
-                            <AlertTriangle
-                              className="h-4 w-4 shrink-0"
-                              aria-hidden="true"
-                            />
-                            {row.reason}
-                          </span>
-                        )}
-                        {row.status === 'valid' && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-sm font-semibold text-[#16A34A]">
-                            <CheckCircle2
-                              className="h-4 w-4 shrink-0"
-                              aria-hidden="true"
-                            />
-                            {row.reason}
-                          </span>
-                        )}
+                        <StatusBadge
+                          variant={
+                            row.status === 'missing'
+                              ? 'danger'
+                              : row.status === 'duplicate'
+                                ? 'warning'
+                                : 'success'
+                          }
+                          label={row.reason}
+                        />
                       </td>
 
                       <td className="py-2 pr-3 align-middle">
@@ -1030,7 +996,7 @@ export function RecipientsTab({
                         <button
                           type="button"
                           onClick={() => handleRemoveStagedRow(row.localId)}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+                          className="btn-tactile inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                           Remove

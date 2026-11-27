@@ -146,7 +146,7 @@ export function LoginPage() {
           </Link>
           <Link
             to="/"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 sm:min-h-[56px] sm:text-base"
+            className="btn-tactile inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900 sm:min-h-[56px] sm:text-base"
           >
             <ArrowLeft className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>Back to Home</span>
@@ -155,7 +155,7 @@ export function LoginPage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-lg flex-col px-4 py-8 sm:px-6 sm:py-12">
-        <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-8">
+        <div className="animate-page-enter min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-8">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             {mode === 'signin' ? 'Event Admin Sign In' : 'Create Event Admin Account'}
           </h1>
@@ -171,7 +171,7 @@ export function LoginPage() {
               role="tab"
               aria-selected={mode === 'signin'}
               onClick={() => handleModeChange('signin')}
-              className={`min-h-[56px] rounded-lg px-4 text-base font-semibold transition-colors ${
+              className={`btn-tactile min-h-[56px] rounded-lg px-4 text-base font-semibold ${
                 mode === 'signin'
                   ? 'bg-[#0F766E] text-white shadow-sm'
                   : 'text-slate-700 hover:bg-white hover:text-slate-900'
@@ -184,7 +184,7 @@ export function LoginPage() {
               role="tab"
               aria-selected={mode === 'signup'}
               onClick={() => handleModeChange('signup')}
-              className={`min-h-[56px] rounded-lg px-4 text-base font-semibold transition-colors ${
+              className={`btn-tactile min-h-[56px] rounded-lg px-4 text-base font-semibold ${
                 mode === 'signup'
                   ? 'bg-[#0F766E] text-white shadow-sm'
                   : 'text-slate-700 hover:bg-white hover:text-slate-900'
@@ -197,7 +197,7 @@ export function LoginPage() {
           {!isSupabaseConfigured && (
             <div
               role="alert"
-              className="mt-6 flex items-start gap-3 rounded-xl border-2 border-[#D97706] bg-[#FEF3C7] p-4 text-[#92400E]"
+              className="animate-pop-in mt-6 flex items-start gap-3 rounded-xl border-2 border-[#D97706] bg-[#FEF3C7] p-4 text-[#92400E]"
             >
               <AlertTriangle
                 className="mt-0.5 h-6 w-6 shrink-0 text-[#D97706]"
@@ -219,7 +219,7 @@ export function LoginPage() {
           {errorMessage && (
             <div
               role="alert"
-              className="mt-6 flex items-start gap-3 rounded-xl border-2 border-[#DC2626] bg-[#FEE2E2] p-4 text-[#991B1B]"
+              className="animate-pop-in mt-6 flex items-start gap-3 rounded-xl border-2 border-[#DC2626] bg-[#FEE2E2] p-4 text-[#991B1B]"
             >
               <AlertCircle
                 className="mt-0.5 h-6 w-6 shrink-0 text-[#DC2626]"
@@ -235,7 +235,7 @@ export function LoginPage() {
           {successMessage && (
             <div
               role="status"
-              className="mt-6 flex items-start gap-3 rounded-xl border-2 border-[#16A34A] bg-[#DCFCE7] p-4 text-[#14532D]"
+              className="animate-pop-in mt-6 flex items-start gap-3 rounded-xl border-2 border-[#16A34A] bg-[#DCFCE7] p-4 text-[#14532D]"
             >
               <CheckCircle2
                 className="mt-0.5 h-6 w-6 shrink-0 text-[#16A34A]"
@@ -267,7 +267,7 @@ export function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={!isSupabaseConfigured || submitting || checkingSession}
                 placeholder="organizer@example.org"
-                className="mt-2 block min-h-[56px] w-full min-w-0 rounded-xl border-2 border-[#CBD5E1] bg-white px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+                className="mt-2 block min-h-[56px] w-full min-w-0 rounded-xl border-2 border-[#CBD5E1] bg-white px-4 text-base text-slate-900 transition-all duration-150 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none focus:ring-4 focus:ring-[#0F766E]/10 disabled:cursor-not-allowed disabled:bg-slate-100"
               />
             </div>
 
@@ -289,14 +289,14 @@ export function LoginPage() {
                 placeholder={
                   mode === 'signin' ? 'Enter your password' : 'Choose a password'
                 }
-                className="mt-2 block min-h-[56px] w-full min-w-0 rounded-xl border-2 border-[#CBD5E1] bg-white px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+                className="mt-2 block min-h-[56px] w-full min-w-0 rounded-xl border-2 border-[#CBD5E1] bg-white px-4 text-base text-slate-900 transition-all duration-150 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none focus:ring-4 focus:ring-[#0F766E]/10 disabled:cursor-not-allowed disabled:bg-slate-100"
               />
             </div>
 
             <button
               type="submit"
               disabled={!isSupabaseConfigured || submitting || checkingSession}
-              className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-tactile flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting || checkingSession ? (
                 <>

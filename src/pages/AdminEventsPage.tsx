@@ -5,18 +5,21 @@ import {
   ArrowRight,
   Calendar,
   CheckCircle2,
-  Clock,
-  FileEdit,
   Loader2,
-  Lock,
   LogOut,
   Package,
-  Radio,
   RefreshCw,
   Users,
   X,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
+import {
+  AnimatedNumber,
+  AnimatedProgressBar,
+  SkeletonList,
+  StatusBadge,
+  type StatusBadgeVariant,
+} from '../components/ui/MotionPrimitives';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Event, EventStatus, ServiceTableInsert } from '../types/database';
 
@@ -24,29 +27,26 @@ const STATUS_CONFIG: Record<
   EventStatus,
   {
     label: string;
-    badgeClass: string;
-    Icon: typeof FileEdit;
+    variant: StatusBadgeVariant;
+    pulse?: boolean;
   }
 > = {
   draft: {
     label: 'Draft',
-    badgeClass: 'border-slate-300 bg-slate-100 text-slate-700',
-    Icon: FileEdit,
+    variant: 'neutral',
   },
   ready: {
     label: 'Ready',
-    badgeClass: 'border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]',
-    Icon: Clock,
+    variant: 'warning',
   },
   active: {
     label: 'Active',
-    badgeClass: 'border-[#16A34A] bg-[#DCFCE7] text-[#166534]',
-    Icon: Radio,
+    variant: 'success',
+    pulse: true,
   },
   closed: {
     label: 'Closed',
-    badgeClass: 'border-[#DC2626] bg-[#FEE2E2] text-[#991B1B]',
-    Icon: Lock,
+    variant: 'danger',
   },
 };
 
@@ -322,7 +322,7 @@ export function AdminEventsPage() {
               type="button"
               onClick={handleSignOut}
               disabled={signingOut}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 text-sm font-bold text-slate-800 shadow-sm transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:px-5 sm:text-base"
+              className="btn-tactile inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 text-sm font-bold text-slate-800 shadow-sm transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:px-5 sm:text-base"
             >
               {signingOut ? (
                 <>
@@ -340,7 +340,7 @@ export function AdminEventsPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+      <main className="animate-page-enter mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
         {signOutError && (
           <div
             role="alert"
@@ -370,7 +370,7 @@ export function AdminEventsPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex min-h-[56px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#115E59] sm:w-auto"
+            className="btn-tactile inline-flex min-h-[56px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#115E59] sm:w-auto"
           >
             <span>+ Create New Event</span>
           </button>
@@ -378,19 +378,11 @@ export function AdminEventsPage() {
 
         <section aria-label="Events list" className="mt-8">
           {loadingEvents ? (
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center shadow-sm">
-              <Loader2
-                className="mx-auto h-8 w-8 animate-spin text-[#0F766E]"
-                aria-hidden="true"
-              />
-              <p className="mt-3 text-base font-medium text-slate-700">
-                Loading your events...
-              </p>
-            </div>
+            <SkeletonList count={3} />
           ) : fetchError ? (
             <div
               role="alert"
-              className="rounded-2xl border-2 border-[#DC2626] bg-[#FEE2E2] p-6 text-[#991B1B]"
+              className="animate-pop-in rounded-2xl border-2 border-[#DC2626] bg-[#FEE2E2] p-6 text-[#991B1B]"
             >
               <div className="flex items-start gap-3">
                 <AlertCircle
@@ -404,7 +396,7 @@ export function AdminEventsPage() {
                     <button
                       type="button"
                       onClick={() => void loadEvents(userId)}
-                      className="mt-4 inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border border-[#DC2626] bg-white px-5 text-base font-bold text-[#991B1B] transition-colors hover:bg-red-50 sm:w-auto"
+                      className="btn-tactile mt-4 inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border border-[#DC2626] bg-white px-5 text-base font-bold text-[#991B1B] transition-colors hover:bg-red-50 sm:w-auto"
                     >
                       <RefreshCw className="h-5 w-5" aria-hidden="true" />
                       <span>Try Again</span>
@@ -414,7 +406,7 @@ export function AdminEventsPage() {
               </div>
             </div>
           ) : events.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm sm:p-12">
+            <div className="animate-card-enter rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm sm:p-12">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200/80 bg-[#F8FAFC] text-[#0F766E]">
                 <Calendar className="h-7 w-7" aria-hidden="true" />
               </div>
@@ -427,7 +419,7 @@ export function AdminEventsPage() {
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="mt-6 inline-flex min-h-[56px] w-full items-center justify-center rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59] sm:w-auto"
+                className="btn-tactile mt-6 inline-flex min-h-[56px] w-full items-center justify-center rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59] sm:w-auto"
               >
                 + Create New Event
               </button>
@@ -436,25 +428,33 @@ export function AdminEventsPage() {
             <div className="grid gap-5 sm:grid-cols-2">
               {events.map((eventItem) => {
                 const statusInfo = STATUS_CONFIG[eventItem.status] ?? STATUS_CONFIG.draft;
-                const StatusIcon = statusInfo.Icon;
+                const stockRatio =
+                  eventItem.initial_stock > 0
+                    ? eventItem.remaining_stock / eventItem.initial_stock
+                    : 0;
+                const stockBarColor =
+                  eventItem.remaining_stock === 0
+                    ? 'bg-[#DC2626]'
+                    : stockRatio <= 0.2
+                      ? 'bg-[#D97706]'
+                      : 'bg-[#0F766E]';
 
                 return (
                   <article
                     key={eventItem.id}
                     onClick={() => navigate(`/admin/events/${eventItem.id}`)}
-                    className="flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-colors hover:border-[#0F766E] sm:p-6"
+                    className="animate-card-enter flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-colors hover:border-[#0F766E] sm:p-6"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <h2 className="min-w-0 break-words text-xl font-bold text-slate-900">
                           {eventItem.name}
                         </h2>
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-bold ${statusInfo.badgeClass}`}
-                        >
-                          <StatusIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          <span>{statusInfo.label}</span>
-                        </span>
+                        <StatusBadge
+                          variant={statusInfo.variant}
+                          label={statusInfo.label}
+                          pulse={statusInfo.pulse}
+                        />
                       </div>
 
                       <div className="mt-4 space-y-2.5 text-base text-slate-700">
@@ -474,14 +474,21 @@ export function AdminEventsPage() {
                           <span>{eventItem.package_type}</span>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-3 pt-1">
-                          <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 py-1.5 text-base font-medium text-slate-800">
-                            <span>Stock:</span>
+                        <div className="pt-1 space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-sm font-medium text-slate-700">
+                            <span>Remaining Stock</span>
                             <span className="font-mono font-bold text-[#0F766E]">
-                              {eventItem.remaining_stock}/{eventItem.initial_stock}
+                              <AnimatedNumber value={eventItem.remaining_stock} /> / {eventItem.initial_stock}
                             </span>
-                          </span>
+                          </div>
+                          <AnimatedProgressBar
+                            value={eventItem.remaining_stock}
+                            max={eventItem.initial_stock}
+                            colorClass={stockBarColor}
+                          />
+                        </div>
 
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
                           <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 py-1.5 text-base font-medium text-slate-800">
                             <Users className="h-4 w-4 text-slate-600" aria-hidden="true" />
                             <span className="font-mono font-bold">
@@ -502,7 +509,7 @@ export function AdminEventsPage() {
                           e.stopPropagation();
                           navigate(`/admin/events/${eventItem.id}`);
                         }}
-                        className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 text-base font-bold text-white transition-colors hover:bg-[#115E59]"
+                        className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 text-base font-bold text-white transition-colors hover:bg-[#115E59]"
                       >
                         <span>Open Workspace</span>
                         <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -523,7 +530,7 @@ export function AdminEventsPage() {
           aria-modal="true"
           aria-labelledby="create-event-title"
         >
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xl sm:p-8">
+          <div className="animate-pop-in max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xl sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h2
@@ -541,7 +548,7 @@ export function AdminEventsPage() {
                 onClick={closeCreateModal}
                 disabled={creating}
                 aria-label="Close modal"
-                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 sm:min-h-[56px] sm:min-w-[56px]"
+                className="btn-tactile inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 sm:min-h-[56px] sm:min-w-[56px]"
               >
                 <X className="h-6 w-6" aria-hidden="true" />
               </button>
@@ -680,14 +687,14 @@ export function AdminEventsPage() {
                   type="button"
                   onClick={closeCreateModal}
                   disabled={creating}
-                  className="inline-flex min-h-[56px] w-full items-center justify-center rounded-xl border border-slate-200/80 bg-white px-6 text-base font-bold text-slate-800 transition-colors hover:bg-slate-100 disabled:opacity-50 sm:w-auto"
+                  className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center rounded-xl border border-slate-200/80 bg-white px-6 text-base font-bold text-slate-800 transition-colors hover:bg-slate-100 disabled:opacity-50 sm:w-auto"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                  className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   {creating ? (
                     <>

@@ -6,7 +6,6 @@ import {
   Ban,
   Camera,
   CheckCircle2,
-  Clock,
   CloudOff,
   Download,
   Loader2,
@@ -21,6 +20,13 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
+import {
+  AnimatedNumber,
+  AnimatedProgressBar,
+  SkeletonCard,
+  StatusBadge,
+  SuccessCheckmark,
+} from '../components/ui/MotionPrimitives';
 import {
   clearOfflineTableData,
   offlineDb,
@@ -873,12 +879,14 @@ export function DeskPage() {
   if (isLoadingContext) {
     return (
       <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#F8FAFC] flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl bg-white border border-slate-300 p-8 text-center shadow-sm">
-          <Loader2 className="w-10 h-10 text-[#0F766E] animate-spin mx-auto mb-4" />
-          <p className="text-lg font-semibold text-slate-900">Loading desk...</p>
-          <p className="text-base text-slate-600 mt-1">
-            Checking your table assignment.
-          </p>
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label="Loading desk"
+          className="w-full max-w-md space-y-3"
+        >
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
       </div>
     );
@@ -949,15 +957,16 @@ export function DeskPage() {
             {typeof context.remaining_stock === 'number' && (
               <>
                 <span className="text-slate-500">Stock</span>
-                <span className="font-mono font-bold text-[#0F766E]">
-                  {context.remaining_stock}
-                </span>
+                <AnimatedNumber
+                  value={context.remaining_stock}
+                  className="font-mono font-bold text-[#0F766E]"
+                />
                 <span className="text-slate-300">|</span>
               </>
             )}
             <span className="text-slate-500">Handed</span>
             <span className="font-mono font-bold text-slate-900">
-              {handedOverCount}/{totalAssignedCount}
+              <AnimatedNumber value={handedOverCount} />/{totalAssignedCount}
             </span>
           </div>
         </div>
@@ -993,7 +1002,7 @@ export function DeskPage() {
               type="button"
               disabled={!isOnline || isSyncing || pendingCount === 0}
               onClick={() => void handleSyncPending()}
-              className="w-full min-h-[56px] rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-base px-5 py-3 flex items-center justify-center gap-2 transition-colors"
+              className="btn-tactile w-full min-h-[56px] rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-base px-5 py-3 flex items-center justify-center gap-2 transition-colors"
             >
               {isSyncing ? (
                 <>
@@ -1055,9 +1064,19 @@ export function DeskPage() {
         )}
 
         {contextError && !isEffectivelyOffline && (
-          <div className="rounded-xl bg-[#FEF3C7] border border-[#D97706] p-3.5 flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
-            <p className="text-sm font-medium text-amber-950">{contextError}</p>
+          <div className="animate-pop-in rounded-xl bg-[#FEF3C7] border border-[#D97706] p-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <AlertTriangle className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
+              <p className="text-sm font-medium text-amber-950">{contextError}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void fetchDeskContext()}
+              className="btn-tactile shrink-0 min-h-11 rounded-lg bg-white border border-[#D97706] px-3 text-xs font-bold text-amber-950 hover:bg-amber-50 inline-flex items-center gap-1.5"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Retry
+            </button>
           </div>
         )}
 
@@ -1077,17 +1096,12 @@ export function DeskPage() {
 
         {/* Handover Complete Card (GREEN) */}
         {handoverSuccess && (
-          <section className="rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-4 sm:p-6 shadow-sm space-y-4">
-            <div className="flex items-center gap-3">
-              <CheckCircle2 className="w-10 h-10 text-[#16A34A] shrink-0" />
-              <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#15803D]">
-                  Handover Recorded
-                </p>
-                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">
-                  STUB TORN &amp; CONFIRMED
-                </h1>
-              </div>
+          <section className="animate-pop-in rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-4 sm:p-6 shadow-sm space-y-4">
+            <div className="py-1">
+              <SuccessCheckmark
+                label="STUB TORN & CONFIRMED"
+                sublabel="Handover Recorded"
+              />
             </div>
 
             <div className="rounded-xl bg-white border border-[#16A34A]/30 p-3.5 space-y-2">
@@ -1130,7 +1144,7 @@ export function DeskPage() {
             <button
               type="button"
               onClick={handleResetToScanner}
-              className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors"
+              className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors"
             >
               <QrCode className="w-5 h-5" />
               Scan Next Coupon
@@ -1142,7 +1156,7 @@ export function DeskPage() {
         {!handoverSuccess && checkResult && (
           <section aria-live="polite" className="space-y-4">
             {checkResult.status === 'ELIGIBLE' && (
-              <div className="rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-4 sm:p-6 shadow-sm space-y-4">
+              <div className="animate-pop-in rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-4 sm:p-6 shadow-sm space-y-4">
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-10 h-10 text-[#16A34A] shrink-0" />
                   <div className="flex-1 min-w-0">
@@ -1150,10 +1164,9 @@ export function DeskPage() {
                       ELIGIBLE — READY TO SERVE
                     </h1>
                     {checkResult.out_of_wave && (
-                      <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#D97706] px-2.5 py-0.5 text-xs font-bold text-amber-900">
-                        <Clock className="w-3.5 h-3.5 text-[#D97706]" />
-                        Out-of-Wave
-                      </span>
+                      <div className="mt-1.5">
+                        <StatusBadge variant="warning" label="Out-of-Wave" />
+                      </div>
                     )}
                   </div>
                 </div>
@@ -1221,8 +1234,17 @@ export function DeskPage() {
                 </div>
 
                 {claimError && (
-                  <div className="rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 text-sm font-semibold text-[#991B1B]">
-                    {claimError}
+                  <div className="animate-pop-in rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 flex items-center justify-between gap-3 text-sm font-semibold text-[#991B1B]">
+                    <span>{claimError}</span>
+                    <button
+                      type="button"
+                      disabled={isClaiming}
+                      onClick={() => void handleConfirmHandover()}
+                      className="btn-tactile shrink-0 min-h-11 rounded-lg bg-white border border-[#DC2626] px-3 text-xs font-bold text-[#991B1B] hover:bg-red-50 inline-flex items-center gap-1.5"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      Retry
+                    </button>
                   </div>
                 )}
 
@@ -1231,7 +1253,7 @@ export function DeskPage() {
                     type="button"
                     disabled={isClaiming}
                     onClick={() => void handleConfirmHandover()}
-                    className="w-full h-14 rounded-xl bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-60 text-white font-semibold text-base px-5 flex items-center justify-center gap-2 shadow-sm transition-colors"
+                    className="btn-tactile w-full h-14 rounded-xl bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-60 text-white font-semibold text-base px-5 flex items-center justify-center gap-2 shadow-sm transition-colors"
                   >
                     {isClaiming ? (
                       <>
@@ -1247,7 +1269,7 @@ export function DeskPage() {
                     type="button"
                     disabled={isClaiming}
                     onClick={handleResetToScanner}
-                    className="w-full h-11 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4"
+                    className="btn-tactile w-full h-11 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4"
                   >
                     Cancel &amp; Scan Next
                   </button>
@@ -1256,7 +1278,7 @@ export function DeskPage() {
             )}
 
             {checkResult.status === 'ALREADY_CLAIMED' && (
-              <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
+              <div className="animate-pop-in rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
                 <div className="flex items-start gap-3">
                   <XCircle className="w-10 h-10 text-[#DC2626] shrink-0" />
                   <div className="min-w-0">
@@ -1287,7 +1309,7 @@ export function DeskPage() {
                 <button
                   type="button"
                   onClick={handleResetToScanner}
-                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                 >
                   Scan Next Coupon
                 </button>
@@ -1295,7 +1317,7 @@ export function DeskPage() {
             )}
 
             {checkResult.status === 'REVOKED' && (
-              <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
+              <div className="animate-pop-in rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
                 <div className="flex items-start gap-3">
                   <Ban className="w-10 h-10 text-[#DC2626] shrink-0" />
                   <div className="min-w-0">
@@ -1314,7 +1336,7 @@ export function DeskPage() {
                 <button
                   type="button"
                   onClick={handleResetToScanner}
-                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                 >
                   Scan Next Coupon
                 </button>
@@ -1322,7 +1344,7 @@ export function DeskPage() {
             )}
 
             {checkResult.status === 'WRONG_TABLE' && (
-              <div className="rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 sm:p-6 shadow-sm space-y-4">
+              <div className="animate-pop-in rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 sm:p-6 shadow-sm space-y-4">
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="w-10 h-10 text-[#D97706] shrink-0" />
                   <div className="min-w-0">
@@ -1352,7 +1374,7 @@ export function DeskPage() {
                 <button
                   type="button"
                   onClick={handleResetToScanner}
-                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                 >
                   Scan Next Coupon
                 </button>
@@ -1360,7 +1382,7 @@ export function DeskPage() {
             )}
 
             {checkResult.status === 'OUT_OF_STOCK' && (
-              <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
+              <div className="animate-pop-in rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
                 <div className="flex items-start gap-3">
                   <PackageX className="w-10 h-10 text-[#DC2626] shrink-0" />
                   <div className="min-w-0">
@@ -1376,7 +1398,7 @@ export function DeskPage() {
                 <button
                   type="button"
                   onClick={handleResetToScanner}
-                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                 >
                   Scan Next Coupon
                 </button>
@@ -1384,7 +1406,7 @@ export function DeskPage() {
             )}
 
             {checkResult.status === 'NOT_FOUND' && (
-              <div className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
+              <div className="animate-pop-in rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
                 <div className="flex items-start gap-3">
                   <SearchX className="w-10 h-10 text-[#DC2626] shrink-0" />
                   <div className="min-w-0">
@@ -1400,7 +1422,7 @@ export function DeskPage() {
                 <button
                   type="button"
                   onClick={handleResetToScanner}
-                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                 >
                   Scan Next Coupon
                 </button>
@@ -1408,7 +1430,7 @@ export function DeskPage() {
             )}
 
             {checkResult.status === 'EVENT_NOT_ACTIVE' && (
-              <div className="rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 sm:p-6 shadow-sm space-y-4">
+              <div className="animate-pop-in rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 sm:p-6 shadow-sm space-y-4">
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="w-10 h-10 text-[#D97706] shrink-0" />
                   <div className="min-w-0">
@@ -1424,7 +1446,7 @@ export function DeskPage() {
                 <button
                   type="button"
                   onClick={handleResetToScanner}
-                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                 >
                   Scan Next Coupon
                 </button>
@@ -1435,7 +1457,15 @@ export function DeskPage() {
 
         {/* Primary Scanner & Manual Code Entry */}
         {!handoverSuccess && !checkResult && (
-          <section className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-5 shadow-sm space-y-3.5">
+          <section className="animate-page-enter rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-5 shadow-sm space-y-3.5">
+            {/* Compact Handed Over Summary Progress */}
+            <AnimatedProgressBar
+              value={handedOverCount}
+              max={totalAssignedCount}
+              label="Handed Over"
+              colorClass="bg-[#0F766E]"
+            />
+
             {/* Segmented Toggle */}
             <div
               role="tablist"
@@ -1452,7 +1482,7 @@ export function DeskPage() {
                   setLookupError(null);
                   setIsScannerOpen(true);
                 }}
-                className={`min-h-11 rounded-lg px-3 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                className={`btn-tactile min-h-11 rounded-lg px-3 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                   scanMode === 'qr'
                     ? 'bg-white text-[#0F766E] shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -1471,7 +1501,7 @@ export function DeskPage() {
                   setScannerError(null);
                   setLookupError(null);
                 }}
-                className={`min-h-11 rounded-lg px-3 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                className={`btn-tactile min-h-11 rounded-lg px-3 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                   scanMode === 'code'
                     ? 'bg-white text-[#0F766E] shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -1500,7 +1530,7 @@ export function DeskPage() {
                           setScannerError(null);
                           setIsScannerOpen(true);
                         }}
-                        className="min-h-11 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold px-3 py-2"
+                        className="btn-tactile min-h-11 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold px-3 py-2"
                       >
                         Start Camera
                       </button>
@@ -1509,8 +1539,19 @@ export function DeskPage() {
                 </div>
 
                 {scannerError && (
-                  <div className="rounded-xl bg-[#FEF3C7] border border-[#D97706] px-3 py-2 text-xs sm:text-sm text-amber-950 text-center">
-                    {scannerError}
+                  <div className="animate-pop-in rounded-xl bg-[#FEF3C7] border border-[#D97706] px-3 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm text-amber-950">
+                    <span>{scannerError}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setScannerError(null);
+                        setIsScannerOpen(true);
+                      }}
+                      className="btn-tactile shrink-0 min-h-11 rounded-lg bg-white border border-[#D97706] px-3 text-xs font-bold text-amber-950 hover:bg-amber-50 inline-flex items-center gap-1.5"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      Retry
+                    </button>
                   </div>
                 )}
 
@@ -1535,7 +1576,7 @@ export function DeskPage() {
                   <button
                     type="submit"
                     disabled={isChecking || manualCode.trim().length === 0}
-                    className="h-12 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-semibold text-sm px-4 flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+                    className="btn-tactile h-12 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-semibold text-sm px-4 flex items-center justify-center gap-1.5 shrink-0 transition-colors"
                   >
                     {isChecking ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -1567,7 +1608,7 @@ export function DeskPage() {
                 <button
                   type="submit"
                   disabled={isChecking || manualCode.trim().length === 0}
-                  className="w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors"
+                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors"
                 >
                   {isChecking ? (
                     <>
@@ -1582,8 +1623,25 @@ export function DeskPage() {
             )}
 
             {lookupError && (
-              <div className="rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 text-sm font-semibold text-[#991B1B]">
-                {lookupError}
+              <div className="animate-pop-in rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 flex items-center justify-between gap-3 text-sm font-semibold text-[#991B1B]">
+                <span>{lookupError}</span>
+                {(activeLookup || manualCode.trim().length > 0) && (
+                  <button
+                    type="button"
+                    disabled={isChecking}
+                    onClick={() => {
+                      const target = activeLookup ?? {
+                        ticketToken: null,
+                        code6: manualCode.trim().toUpperCase(),
+                      };
+                      void performTicketCheck(target);
+                    }}
+                    className="btn-tactile shrink-0 min-h-11 rounded-lg bg-white border border-[#DC2626] px-3 text-xs font-bold text-[#991B1B] hover:bg-red-50 inline-flex items-center gap-1.5"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Retry
+                  </button>
+                )}
               </div>
             )}
 
@@ -1625,7 +1683,7 @@ export function DeskPage() {
               type="button"
               disabled={!isOnline || isPreparingSnapshot}
               onClick={() => void handlePrepareSnapshot()}
-              className="w-full min-h-12 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-semibold text-sm px-4 py-2.5 flex items-center justify-center gap-2 transition-colors"
+              className="btn-tactile w-full min-h-12 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-semibold text-sm px-4 py-2.5 flex items-center justify-center gap-2 transition-colors"
             >
               {isPreparingSnapshot ? (
                 <>
@@ -1645,7 +1703,7 @@ export function DeskPage() {
               role="switch"
               aria-checked={isOfflineMode}
               onClick={() => setIsOfflineMode((prev) => !prev)}
-              className={`w-full min-h-12 rounded-xl border-2 font-semibold text-sm px-4 py-2.5 flex items-center justify-center gap-2 transition-colors ${
+              className={`btn-tactile w-full min-h-12 rounded-xl border-2 font-semibold text-sm px-4 py-2.5 flex items-center justify-center gap-2 transition-colors ${
                 isOfflineMode
                   ? 'bg-[#FEF3C7] border-[#D97706] text-amber-950'
                   : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'

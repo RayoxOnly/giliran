@@ -76,18 +76,18 @@ export function LandingPage() {
           </Link>
           <Link
             to="/login"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0F766E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#115E59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] sm:min-h-[56px] sm:px-5 sm:text-base"
+            className="btn-tactile inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0F766E] px-4 text-sm font-semibold text-white hover:bg-[#115E59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] sm:min-h-[56px] sm:px-5 sm:text-base"
           >
             Sign In as Admin
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:space-y-12 sm:px-6 sm:py-14">
+      <main className="animate-page-enter mx-auto max-w-6xl space-y-10 px-4 py-8 sm:space-y-12 sm:px-6 sm:py-14">
         {/* Hero Section */}
         <section
           aria-labelledby="hero-heading"
-          className="grid gap-8 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-10 lg:grid-cols-12 lg:items-center"
+          className="animate-card-enter grid gap-8 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-10 lg:grid-cols-12 lg:items-center"
         >
           <div className="min-w-0 space-y-6 lg:col-span-7">
             <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#0F766E]/30 bg-[#0F766E]/10 px-3.5 py-1.5 text-sm font-semibold text-[#0F766E]">
@@ -113,7 +113,7 @@ export function LandingPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 to="/login"
-                className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] sm:w-auto"
+                className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 text-base font-semibold text-white hover:bg-[#115E59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] sm:w-auto"
               >
                 <span>Sign In as Admin</span>
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -191,13 +191,13 @@ export function LandingPage() {
             </p>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-3">
             {STEPS.map((item, index) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.step}
-                  className="relative flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm"
+                  className="animate-card-enter relative flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F766E]/40 hover:shadow-md"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-3">
@@ -217,13 +217,21 @@ export function LandingPage() {
                   </div>
 
                   {index < STEPS.length - 1 && (
-                    <div
-                      className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-[#0F766E] md:hidden"
-                      aria-hidden="true"
-                    >
-                      <span>Next step</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </div>
+                    <>
+                      <div
+                        className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-[#0F766E] md:hidden"
+                        aria-hidden="true"
+                      >
+                        <span>Next step</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </div>
+                      <span
+                        className="pointer-events-none absolute -right-3.5 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F766E] shadow-sm md:inline-flex"
+                        aria-hidden="true"
+                      >
+                        <ArrowRight className="h-4 w-4" />
+                      </span>
+                    </>
                   )}
                 </div>
               );
@@ -252,7 +260,7 @@ export function LandingPage() {
               return (
                 <article
                   key={problem.title}
-                  className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm"
+                  className="animate-card-enter min-w-0 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-200 hover:border-slate-300 hover:shadow-md"
                 >
                   <div className="flex items-start gap-4">
                     <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-[#F8FAFC] text-[#0F766E]">
@@ -276,18 +284,23 @@ export function LandingPage() {
 
       <footer className="border-t border-slate-200/80 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 sm:flex-row sm:items-center sm:px-6">
-          <div className="flex min-w-0 items-center gap-3 text-base text-slate-700">
-            <FileSpreadsheet
-              className="h-5 w-5 shrink-0 text-[#0F766E]"
-              aria-hidden="true"
-            />
-            <span>
-              GILIRAN — Fair queue and coupon tracking for community events.
-            </span>
+          <div className="min-w-0 space-y-1">
+            <div className="flex min-w-0 items-center gap-3 text-base text-slate-700">
+              <FileSpreadsheet
+                className="h-5 w-5 shrink-0 text-[#0F766E]"
+                aria-hidden="true"
+              />
+              <span>
+                GILIRAN — Fair queue and coupon tracking for community events.
+              </span>
+            </div>
+            <p className="pl-8 text-sm text-slate-500">
+              Built for GDGoC ITB STACK 2026 by Team CACUK
+            </p>
           </div>
           <Link
             to="/login"
-            className="inline-flex min-h-[56px] w-full items-center justify-center rounded-lg border border-slate-200/80 bg-[#F8FAFC] px-5 text-base font-semibold text-slate-900 shadow-sm transition-colors hover:border-[#0F766E] hover:text-[#0F766E] sm:w-auto"
+            className="btn-tactile inline-flex min-h-[56px] w-full shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-[#F8FAFC] px-5 text-base font-semibold text-slate-900 shadow-sm hover:border-[#0F766E] hover:text-[#0F766E] sm:w-auto"
           >
             Event Admin Login
           </Link>

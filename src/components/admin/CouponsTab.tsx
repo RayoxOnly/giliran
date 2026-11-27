@@ -2,12 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   AlertTriangle,
-  Ban,
   Check,
   CheckCircle2,
-  Clock,
   MessageCircle,
-  PackageCheck,
   Printer,
   RefreshCw,
   RotateCcw,
@@ -18,6 +15,7 @@ import {
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '../../lib/supabase';
+import { StatusBadge } from '../ui/MotionPrimitives';
 import type {
   Event,
   Group,
@@ -159,33 +157,13 @@ function getLatestTicketForRecipient(
 function renderStatusBadge(status: TicketStatus | 'unissued'): React.ReactElement {
   switch (status) {
     case 'active':
-      return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-          Active
-        </span>
-      );
+      return <StatusBadge variant="success" label="Active" pulse />;
     case 'claimed':
-      return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-sky-50 px-3 py-1 text-sm font-semibold text-sky-800">
-          <PackageCheck className="h-4 w-4 text-sky-600" aria-hidden="true" />
-          Claimed
-        </span>
-      );
+      return <StatusBadge variant="teal" label="Claimed" />;
     case 'revoked':
-      return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-sm font-semibold text-rose-800">
-          <Ban className="h-4 w-4 text-rose-600" aria-hidden="true" />
-          Revoked
-        </span>
-      );
+      return <StatusBadge variant="danger" label="Revoked" />;
     default:
-      return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-800">
-          <Clock className="h-4 w-4 text-amber-600" aria-hidden="true" />
-          Not Issued
-        </span>
-      );
+      return <StatusBadge variant="warning" label="Not Issued" />;
   }
 }
 
@@ -624,7 +602,7 @@ export function CouponsTab({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => markWhatsAppSent(recipient.id)}
-                            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 px-4 py-2.5 text-base font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
+                            className="btn-tactile inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 px-4 py-2.5 text-base font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
                           >
                             <MessageCircle
                               className="h-5 w-5 text-emerald-700"
@@ -639,7 +617,7 @@ export function CouponsTab({
                             type="button"
                             onClick={() => handleReissue(recipient)}
                             disabled={isReissuing}
-                            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="btn-tactile inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <RotateCcw
                               className={`h-4 w-4 ${isReissuing ? 'animate-spin' : ''}`}
@@ -722,7 +700,7 @@ export function CouponsTab({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={() => markWhatsAppSent(recipient.id)}
-                                className="inline-flex min-h-[56px] items-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 px-4 py-2 text-base font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
+                                className="btn-tactile inline-flex min-h-[56px] items-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 px-4 py-2 text-base font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
                               >
                                 <MessageCircle
                                   className="h-5 w-5 text-emerald-700"
@@ -747,7 +725,7 @@ export function CouponsTab({
                                 type="button"
                                 onClick={() => handleReissue(recipient)}
                                 disabled={isReissuing}
-                                className="inline-flex min-h-[56px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="btn-tactile inline-flex min-h-[56px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 <RotateCcw
                                   className={`h-4 w-4 ${isReissuing ? 'animate-spin' : ''}`}
@@ -796,7 +774,7 @@ export function CouponsTab({
         {feedback && (
           <div
             role="status"
-            className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-base font-medium ${
+            className={`animate-pop-in flex items-center gap-3 rounded-xl border px-4 py-3 text-base font-medium ${
               feedback.type === 'success'
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
                 : 'border-rose-300 bg-rose-50 text-rose-900'
@@ -841,7 +819,7 @@ export function CouponsTab({
                   type="button"
                   onClick={handleGenerateCoupons}
                   disabled={isGenerating || recipients.length === 0}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
+                  className="btn-tactile inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
                 >
                   {isGenerating ? (
                     <RefreshCw
@@ -858,7 +836,7 @@ export function CouponsTab({
                   type="button"
                   onClick={() => handlePrintWithScope('no_phone')}
                   disabled={printableNoPhoneCount === 0}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
+                  className="btn-tactile inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
                 >
                   <Printer className="h-5 w-5" aria-hidden="true" />
                   Print No-Phone Coupons Only ({noPhoneRows.length})
@@ -868,7 +846,7 @@ export function CouponsTab({
                   type="button"
                   onClick={handleOpenGuidedModal}
                   disabled={sendableWhatsAppCount === 0}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] shadow-sm transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
+                  className="btn-tactile inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] shadow-sm transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
                 >
                   <MessageCircle className="h-5 w-5" aria-hidden="true" />
                   Send All via WhatsApp ({whatsappRows.length})
@@ -878,7 +856,7 @@ export function CouponsTab({
                   type="button"
                   onClick={() => handlePrintWithScope('all')}
                   disabled={printableAllCount === 0}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-800 shadow-sm transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
+                  className="btn-tactile inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-800 shadow-sm transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
                 >
                   <Printer className="h-5 w-5" aria-hidden="true" />
                   Print All Coupons
@@ -956,7 +934,7 @@ export function CouponsTab({
               type="button"
               onClick={() => handlePrintWithScope('no_phone')}
               disabled={printableNoPhoneCount === 0}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
+              className="btn-tactile inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
             >
               <Printer className="h-5 w-5" aria-hidden="true" />
               Print All No-Phone Coupons
@@ -976,7 +954,7 @@ export function CouponsTab({
               type="button"
               onClick={handleOpenGuidedModal}
               disabled={sendableWhatsAppCount === 0}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#0F766E] bg-white px-5 py-2.5 text-base font-semibold text-[#0F766E] shadow-sm transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
+              className="btn-tactile inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#0F766E] bg-white px-5 py-2.5 text-base font-semibold text-[#0F766E] shadow-sm transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:w-auto"
             >
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
               Start Guided WhatsApp Send
@@ -993,7 +971,7 @@ export function CouponsTab({
           aria-labelledby="guided-whatsapp-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden"
         >
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-300 bg-white p-4 shadow-xl sm:p-6">
+          <div className="animate-pop-in max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-300 bg-white p-4 shadow-xl sm:p-6">
             <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
               <div>
                 <h3
@@ -1043,7 +1021,7 @@ export function CouponsTab({
                 <button
                   type="button"
                   onClick={handleCloseGuidedModal}
-                  className="inline-flex min-h-[56px] w-full items-center justify-center rounded-xl bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59]"
+                  className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center rounded-xl bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59]"
                 >
                   Done
                 </button>
@@ -1128,7 +1106,7 @@ export function CouponsTab({
                     type="button"
                     onClick={handleGuidedSendAndNext}
                     disabled={!currentGuidedRow.whatsappHref}
-                    className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <MessageCircle className="h-5 w-5" aria-hidden="true" />
                     Open WhatsApp &amp; Next
@@ -1138,7 +1116,7 @@ export function CouponsTab({
                     <button
                       type="button"
                       onClick={advanceGuidedStep}
-                      className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-100"
+                      className="btn-tactile inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-100"
                     >
                       <SkipForward className="h-5 w-5" aria-hidden="true" />
                       Skip
@@ -1146,7 +1124,7 @@ export function CouponsTab({
                     <button
                       type="button"
                       onClick={handleCloseGuidedModal}
-                      className="inline-flex min-h-[56px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-100"
+                      className="btn-tactile inline-flex min-h-[56px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-100"
                     >
                       Close
                     </button>

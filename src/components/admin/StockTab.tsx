@@ -1,13 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  CheckCircle2,
   Clock,
   Package,
   PackageCheck,
   RefreshCw,
-  ShieldAlert,
 } from 'lucide-react';
+import {
+  AnimatedNumber,
+  AnimatedProgressBar,
+  StatusBadge,
+} from '../ui/MotionPrimitives';
 import type {
   Event,
   Group,
@@ -103,21 +106,21 @@ export const StockTab: React.FC<StockTabProps> = ({
     if (remainingStock <= 0) {
       return {
         label: 'Out of Stock',
-        classes: 'border-[#DC2626] bg-[#FEE2E2] text-[#991B1B]',
-        icon: ShieldAlert,
+        variant: 'danger' as const,
+        pulse: false,
       };
     }
     if (remainingStock <= Math.max(5, Math.ceil(initialStock * 0.1))) {
       return {
         label: 'Low Stock',
-        classes: 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]',
-        icon: AlertTriangle,
+        variant: 'warning' as const,
+        pulse: false,
       };
     }
     return {
       label: 'In Stock',
-      classes: 'border-[#16A34A] bg-[#DCFCE7] text-[#166534]',
-      icon: CheckCircle2,
+      variant: 'success' as const,
+      pulse: true,
     };
   }, [initialStock, remainingStock]);
 
@@ -158,8 +161,6 @@ export const StockTab: React.FC<StockTabProps> = ({
     });
   }, [groups, handovers, recipients, tickets]);
 
-  const HealthIcon = stockHealth.icon;
-
   return (
     <div className="min-w-0 space-y-6">
       <section className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-8">
@@ -169,12 +170,11 @@ export const StockTab: React.FC<StockTabProps> = ({
               <h2 className="text-xl font-bold text-slate-900">
                 Live Stock &amp; Handovers
               </h2>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-bold ${stockHealth.classes}`}
-              >
-                <HealthIcon className="h-4 w-4" aria-hidden="true" />
-                {stockHealth.label}
-              </span>
+              <StatusBadge
+                variant={stockHealth.variant}
+                label={stockHealth.label}
+                pulse={stockHealth.pulse}
+              />
             </div>
             <p className="mt-1 hidden text-base text-slate-600 sm:block">
               Monitor remaining aid packages and completed handovers, refreshed
@@ -194,7 +194,7 @@ export const StockTab: React.FC<StockTabProps> = ({
               type="button"
               onClick={() => void handleManualRefresh()}
               disabled={isRefreshing}
-              className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              className="btn-tactile inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               <RefreshCw
                 className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -216,7 +216,7 @@ export const StockTab: React.FC<StockTabProps> = ({
               Initial Stock
             </div>
             <p className="mt-2 font-mono text-3xl font-bold text-slate-900">
-              {initialStock}
+              <AnimatedNumber value={initialStock} />
             </p>
             <p className="mt-1 hidden text-sm text-slate-600 sm:block">
               Total {event.package_type} packages prepared
@@ -232,7 +232,7 @@ export const StockTab: React.FC<StockTabProps> = ({
               Handovers Completed
             </div>
             <p className="mt-2 font-mono text-3xl font-bold text-[#166534]">
-              {totalHandovers}
+              <AnimatedNumber value={totalHandovers} />
             </p>
             <p className="mt-1 hidden text-sm text-slate-600 sm:block">
               Packages handed out at service desks
@@ -245,7 +245,7 @@ export const StockTab: React.FC<StockTabProps> = ({
               Remaining Stock
             </div>
             <p className="mt-2 font-mono text-3xl font-bold text-slate-900">
-              {remainingStock}
+              <AnimatedNumber value={remainingStock} />
             </p>
             <p className="mt-1 hidden text-sm text-slate-600 sm:block">
               Packages currently left in inventory
@@ -259,13 +259,21 @@ export const StockTab: React.FC<StockTabProps> = ({
                 Reserved Quota
               </div>
               <p className="mt-2 font-mono text-3xl font-bold text-[#92400E]">
-                {reservedQuotaCount}
+                <AnimatedNumber value={reservedQuotaCount} />
               </p>
               <p className="mt-1 hidden text-sm text-slate-700 sm:block">
                 Unserved families with active coupons ({unreservedStock} unreserved)
               </p>
             </div>
           )}
+        </div>
+
+        <div className="mt-6">
+          <AnimatedProgressBar
+            value={totalHandovers}
+            max={initialStock}
+            label="Distribution Progress"
+          />
         </div>
       </section>
 

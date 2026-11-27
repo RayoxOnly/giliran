@@ -10,11 +10,15 @@ import {
   Printer,
   Search,
   ShieldAlert,
-  ShieldCheck,
   UserCheck,
   XCircle,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import {
+  AnimatedNumber,
+  AnimatedProgressBar,
+  SuccessCheckmark,
+} from '../ui/MotionPrimitives';
 import type {
   AuditLog,
   Event,
@@ -435,9 +439,17 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
             <div className="rounded-lg border border-slate-300 bg-slate-50 px-4 py-2 text-base">
               <span className="text-slate-600">Initial Stock: </span>
               <span className="font-mono font-bold text-slate-900">
-                {event.initial_stock}
+                <AnimatedNumber value={event.initial_stock} />
               </span>
             </div>
+          </div>
+
+          <div className="mb-5">
+            <AnimatedProgressBar
+              value={digitalHandovers}
+              max={event.initial_stock}
+              label="Distribution Progress"
+            />
           </div>
 
           {/* Physical Count Inputs */}
@@ -490,7 +502,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                 1. Digital Handovers
               </div>
               <div className="mt-1 font-mono text-3xl font-bold text-slate-900">
-                {digitalHandovers}
+                <AnimatedNumber value={digitalHandovers} />
               </div>
               <div className="mt-1 hidden text-sm text-slate-500 sm:block">
                 Recorded scans &amp; manual claims
@@ -502,7 +514,11 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                 2. Physical Torn Stubs
               </div>
               <div className="mt-1 font-mono text-3xl font-bold text-slate-900">
-                {physicalTornStubs !== null ? physicalTornStubs : '—'}
+                {physicalTornStubs !== null ? (
+                  <AnimatedNumber value={physicalTornStubs} />
+                ) : (
+                  '—'
+                )}
               </div>
               <div className="mt-1 hidden text-sm text-slate-500 sm:block">
                 Manual count from collection box
@@ -514,7 +530,11 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                 3. Physical Outbound
               </div>
               <div className="mt-1 font-mono text-3xl font-bold text-slate-900">
-                {physicalOutbound !== null ? physicalOutbound : '—'}
+                {physicalOutbound !== null ? (
+                  <AnimatedNumber value={physicalOutbound} />
+                ) : (
+                  '—'
+                )}
               </div>
               <div className="mt-1 font-mono text-sm text-slate-500">
                 {event.initial_stock} −{' '}
@@ -527,7 +547,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
 
           {/* Reconciliation Result Banner */}
           {!hasAllThreeInputs ? (
-            <div className="mt-5 flex items-center gap-3 rounded-xl border border-slate-300 bg-slate-50 p-4 text-base text-slate-700">
+            <div className="animate-pop-in mt-5 flex items-center gap-3 rounded-xl border border-slate-300 bg-slate-50 p-4 text-base text-slate-700">
               <AlertTriangle className="h-6 w-6 shrink-0 text-amber-600" />
               <span>
                 Enter both physical counts above to run the automatic three-way variance check.
@@ -535,7 +555,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
             </div>
           ) : isBalanced ? (
             <div
-              className="mt-5 flex items-center gap-3 rounded-xl border p-5"
+              className="animate-pop-in mt-5 flex items-center gap-3 rounded-xl border p-5"
               style={{
                 backgroundColor: '#DCFCE7',
                 borderColor: '#16A34A',
@@ -557,7 +577,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
             </div>
           ) : (
             <div
-              className="mt-5 rounded-xl border p-5"
+              className="animate-pop-in mt-5 rounded-xl border p-5"
               style={{
                 backgroundColor: '#FEE2E2',
                 borderColor: '#DC2626',
@@ -704,7 +724,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                 <ShieldAlert className="h-5 w-5 shrink-0 text-amber-600" />
               </div>
               <div className="mt-2 font-mono text-3xl font-bold text-slate-900">
-                {duplicateAttemptsBlocked}
+                <AnimatedNumber value={duplicateAttemptsBlocked} />
               </div>
             </div>
 
@@ -720,11 +740,11 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                 />
               </div>
               <div className="mt-2 font-mono text-3xl font-bold text-slate-900">
-                {incidents.length}
+                <AnimatedNumber value={incidents.length} />
               </div>
               <div className="mt-1 text-sm text-slate-600">
                 <span className="font-mono font-semibold">
-                  {openIncidentsCount}
+                  <AnimatedNumber value={openIncidentsCount} />
                 </span>{' '}
                 open
               </div>
@@ -738,7 +758,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                 <FileCheck2 className="h-5 w-5 shrink-0 text-[#0F766E]" />
               </div>
               <div className="mt-2 font-mono text-3xl font-bold text-slate-900">
-                {reissuedCouponsCount}
+                <AnimatedNumber value={reissuedCouponsCount} />
               </div>
             </div>
 
@@ -750,7 +770,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                 <UserCheck className="h-5 w-5 shrink-0 text-[#0F766E]" />
               </div>
               <div className="mt-2 font-mono text-3xl font-bold text-slate-900">
-                {representativePickupsCount}
+                <AnimatedNumber value={representativePickupsCount} />
               </div>
             </div>
 
@@ -762,7 +782,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                 <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
               </div>
               <div className="mt-2 font-mono text-3xl font-bold text-slate-900">
-                {outOfWaveHandoversCount}
+                <AnimatedNumber value={outOfWaveHandoversCount} />
               </div>
             </div>
           </div>
@@ -783,7 +803,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex min-h-[56px] w-full min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 text-base font-semibold text-slate-900 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30"
+              className="btn-tactile inline-flex min-h-[56px] w-full min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 text-base font-semibold text-slate-900 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30"
             >
               <Download className="h-5 w-5 text-[#0F766E]" />
               Export CSV Report
@@ -792,7 +812,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
             <button
               type="button"
               onClick={handlePrintDonorSummary}
-              className="inline-flex min-h-[56px] w-full min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-5 text-base font-semibold text-white transition hover:bg-[#0D655E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/40"
+              className="btn-tactile inline-flex min-h-[56px] w-full min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-5 text-base font-semibold text-white transition hover:bg-[#0D655E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/40"
             >
               <Printer className="h-5 w-5" />
               Print PII-Free Donor Summary
@@ -829,45 +849,21 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
 
           {isClosed ? (
             <div
-              className="rounded-xl border p-5"
+              className="animate-pop-in rounded-xl border p-5"
               style={{
                 backgroundColor: '#DCFCE7',
                 borderColor: '#16A34A',
                 color: '#14532D',
               }}
             >
-              <div className="flex items-start gap-3">
-                <ShieldCheck
-                  className="mt-0.5 h-7 w-7 shrink-0"
-                  style={{ color: '#16A34A' }}
-                />
-                <div>
-                  <div className="text-lg font-bold">
-                    Event Closed &amp; Desk Links Locked
-                  </div>
-                  <p className="mt-1 text-base">
-                    This event is finalized. Retention mode:{' '}
-                    <span className="font-semibold">
-                      {event.retention_mode === 'lpj_archive'
-                        ? 'LPJ Archive'
-                        : 'Anonymized'}
-                    </span>
-                    {event.retention_mode === 'lpj_archive' &&
-                    event.retention_end_date ? (
-                      <>
-                        {' '}
-                        (scheduled deletion after{' '}
-                        <span className="font-mono font-bold">
-                          {event.retention_end_date}
-                        </span>
-                        ).
-                      </>
-                    ) : (
-                      '. Recipient names have been anonymized and phone numbers cleared.'
-                    )}
-                  </p>
-                </div>
-              </div>
+              <SuccessCheckmark
+                label="Event Closed & Desk Links Locked"
+                sublabel={
+                  event.retention_mode === 'lpj_archive' && event.retention_end_date
+                    ? `Retention mode: LPJ Archive (scheduled deletion after ${event.retention_end_date}).`
+                    : 'Retention mode: Anonymized. Recipient names have been anonymized and phone numbers cleared.'
+                }
+              />
             </div>
           ) : (
             <div className="space-y-4">
@@ -957,14 +953,14 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
               )}
 
               {closeError && (
-                <div className="flex items-center gap-2 rounded-lg border border-red-300 bg-red-50 p-4 text-base text-red-800">
+                <div className="animate-pop-in flex items-center gap-2 rounded-lg border border-red-300 bg-red-50 p-4 text-base text-red-800">
                   <XCircle className="h-5 w-5 shrink-0 text-red-600" />
                   <span>{closeError}</span>
                 </div>
               )}
 
               {closeSuccess && (
-                <div className="flex items-center gap-2 rounded-lg border border-green-300 bg-green-50 p-4 text-base text-green-800">
+                <div className="animate-pop-in flex items-center gap-2 rounded-lg border border-green-300 bg-green-50 p-4 text-base text-green-800">
                   <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600" />
                   <span>{closeSuccess}</span>
                 </div>
@@ -974,7 +970,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
                 type="button"
                 onClick={handleCloseEvent}
                 disabled={closing}
-                className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 text-base font-bold text-white transition hover:bg-[#0D655E] disabled:cursor-not-allowed disabled:opacity-60"
+                className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 text-base font-bold text-white transition hover:bg-[#0D655E] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Lock className="h-5 w-5" />
                 {closing ? 'Closing Event & Locking Links...' : 'Close Event & Lock Links'}

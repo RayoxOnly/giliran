@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   CheckCircle2,
   FileWarning,
   RotateCcw,
   ShieldAlert,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { StatusBadge } from '../ui/MotionPrimitives';
 import type {
   Event,
   Incident,
@@ -322,7 +322,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
         {errorMessage && (
           <div
             role="alert"
-            className="mt-5 flex items-center gap-3 rounded-xl border border-[#DC2626] bg-[#FEE2E2] px-4 py-3 text-base font-medium text-[#991B1B]"
+            className="animate-pop-in mt-5 flex items-center gap-3 rounded-xl border border-[#DC2626] bg-[#FEE2E2] px-4 py-3 text-base font-medium text-[#991B1B]"
           >
             <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
@@ -332,7 +332,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
         {reissueBanner && (
           <div
             role="status"
-            className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#16A34A] bg-[#DCFCE7] px-5 py-4 text-base text-[#166534]"
+            className="animate-pop-in mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#16A34A] bg-[#DCFCE7] px-5 py-4 text-base text-[#166534]"
           >
             <div className="flex items-center gap-3">
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -465,7 +465,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              className="btn-tactile inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               {isSubmitting ? 'Saving Incident...' : 'Log Incident'}
             </button>
@@ -509,20 +509,11 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0 flex-1 space-y-2">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-bold ${
-                            isOpen
-                              ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
-                              : 'border-[#16A34A] bg-[#DCFCE7] text-[#166534]'
-                          }`}
-                        >
-                          {isOpen ? (
-                            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                          ) : (
-                            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                          )}
-                          {isOpen ? 'Open' : 'Resolved'}
-                        </span>
+                        <StatusBadge
+                          variant={isOpen ? 'warning' : 'success'}
+                          label={isOpen ? 'Open' : 'Resolved'}
+                          pulse={isOpen}
+                        />
 
                         <span className="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-semibold text-slate-800">
                           {INCIDENT_TYPE_LABELS[incident.incident_type]}
@@ -555,7 +546,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
                         type="button"
                         onClick={() => void handleToggleStatus(incident)}
                         disabled={isToggling}
-                        className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-800 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                        className="btn-tactile inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-800 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                       >
                         {isToggling
                           ? 'Updating...'
@@ -570,7 +561,7 @@ export const IncidentsTab: React.FC<IncidentsTabProps> = ({
                           void handleReissueForRecipient(incident, recipient)
                         }
                         disabled={isReissuing || !recipient}
-                        className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                        className="btn-tactile inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                       >
                         <RotateCcw
                           className={`h-5 w-5 ${isReissuing ? 'animate-spin' : ''}`}

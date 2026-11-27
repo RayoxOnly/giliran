@@ -2,10 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import {
-  Ban,
   CalendarClock,
-  CheckCheck,
-  CheckCircle2,
   MapPin,
   Printer,
   Ticket as TicketIcon,
@@ -13,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
+import { SkeletonCard, StatusBadge } from '../components/ui/MotionPrimitives';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { EventStatus, TicketStatus } from '../types/database';
 
@@ -32,8 +30,8 @@ interface PublicTicketRow {
 
 interface StatusBadgeConfig {
   label: string;
-  className: string;
-  Icon: typeof CheckCircle2;
+  variant: 'success' | 'danger' | 'warning' | 'neutral' | 'teal';
+  pulse: boolean;
 }
 
 function getStatusBadge(rawStatus: string | null | undefined): StatusBadgeConfig {
@@ -42,23 +40,23 @@ function getStatusBadge(rawStatus: string | null | undefined): StatusBadgeConfig
   if (normalized === 'claimed') {
     return {
       label: 'Claimed',
-      className: 'border-amber-300 bg-amber-50 text-amber-800',
-      Icon: CheckCheck,
+      variant: 'warning',
+      pulse: false,
     };
   }
 
   if (normalized === 'revoked') {
     return {
       label: 'Revoked',
-      className: 'border-red-300 bg-red-50 text-red-800',
-      Icon: Ban,
+      variant: 'danger',
+      pulse: false,
     };
   }
 
   return {
     label: 'Active',
-    className: 'border-emerald-300 bg-emerald-50 text-emerald-800',
-    Icon: CheckCircle2,
+    variant: 'success',
+    pulse: true,
   };
 }
 
@@ -168,16 +166,11 @@ export function TicketPage() {
   if (isLoading) {
     return (
       <main className="min-h-screen overflow-x-hidden bg-[#F8FAFC] px-4 py-8 text-base text-slate-900">
-        <div className="mx-auto w-full max-w-md min-w-0 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <div className="mx-auto w-full max-w-md space-y-4">
+          <div className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm">
             <Logo className="origin-left scale-90" />
           </div>
-          <div className="space-y-4 py-8 text-center">
-            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-[#0F766E]" />
-            <p className="text-base font-medium text-slate-700">
-              Loading your pickup ticket...
-            </p>
-          </div>
+          <SkeletonCard />
         </div>
       </main>
     );
@@ -186,7 +179,7 @@ export function TicketPage() {
   if (isUnavailable || !ticket) {
     return (
       <main className="min-h-screen overflow-x-hidden bg-[#F8FAFC] px-4 py-8 text-base text-slate-900">
-        <div className="mx-auto w-full max-w-md min-w-0 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+        <div className="animate-pop-in mx-auto w-full max-w-md min-w-0 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
           <div className="mb-6 border-b border-slate-200 pb-4">
             <Logo className="origin-left scale-90" />
           </div>
@@ -208,14 +201,13 @@ export function TicketPage() {
 
   const statusValue = ticket.ticket_status ?? ticket.status ?? 'active';
   const statusBadge = getStatusBadge(statusValue);
-  const StatusIcon = statusBadge.Icon;
   const ticketUrl = `${window.location.origin}/ticket?t=${encodeURIComponent(rawToken)}`;
   const waveWindow = formatWaveWindow(ticket.wave_start, ticket.wave_end);
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#F8FAFC] px-4 py-6 text-base text-slate-900 print:min-h-0 print:bg-white print:p-0">
       <div className="mx-auto w-full max-w-md space-y-4">
-        <article className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm print:border print:shadow-none">
+        <article className="animate-pop-in min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm print:animate-none print:border print:shadow-none">
           {/* Boarding-Pass Header */}
           <header className="border-b border-slate-200/80 bg-slate-50/70 px-5 py-4 print:bg-white">
             <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-3">
@@ -225,12 +217,12 @@ export function TicketPage() {
                   {ticket.event_name || 'Distribution Pickup Pass'}
                 </h1>
               </div>
-              <span
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold ${statusBadge.className}`}
-              >
-                <StatusIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{statusBadge.label}</span>
-              </span>
+              <StatusBadge
+                variant={statusBadge.variant}
+                label={statusBadge.label}
+                pulse={statusBadge.pulse}
+                className="shrink-0"
+              />
             </div>
           </header>
 
@@ -310,7 +302,7 @@ export function TicketPage() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#0F766E] px-5 text-base font-semibold text-white transition-colors hover:bg-[#115E59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] print:hidden"
+          className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#0F766E] px-5 text-base font-semibold text-white hover:bg-[#115E59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] print:hidden"
         >
           <Printer className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span>Print Ticket</span>

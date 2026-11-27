@@ -5,16 +5,12 @@ import {
   AlertTriangle,
   ArrowLeft,
   Calendar,
-  CheckCircle2,
-  Clock,
-  FileText,
-  Loader2,
-  Lock,
   Package,
   RefreshCw,
   Users,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
+import { SkeletonList, StatusBadge } from '../components/ui/MotionPrimitives';
 import { AuditLogsTab } from '../components/admin/AuditLogsTab';
 import { CouponsTab } from '../components/admin/CouponsTab';
 import { IncidentsTab } from '../components/admin/IncidentsTab';
@@ -94,33 +90,21 @@ const TOGGLEABLE_STATUSES: { value: 'draft' | 'active' | 'closed'; label: string
   { value: 'closed', label: 'Closed' },
 ];
 
-function getStatusBadge(status: EventStatus) {
+function getStatusBadge(status: EventStatus): {
+  label: string;
+  variant: 'success' | 'warning' | 'neutral';
+  pulse?: boolean;
+} {
   switch (status) {
     case 'active':
-      return {
-        label: 'Active',
-        classes: 'border-[#16A34A] bg-[#DCFCE7] text-[#166534]',
-        icon: CheckCircle2,
-      };
+      return { label: 'Active', variant: 'success', pulse: true };
     case 'ready':
-      return {
-        label: 'Ready',
-        classes: 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]',
-        icon: Clock,
-      };
+      return { label: 'Ready', variant: 'warning' };
     case 'closed':
-      return {
-        label: 'Closed',
-        classes: 'border-slate-400 bg-slate-100 text-slate-800',
-        icon: Lock,
-      };
+      return { label: 'Closed', variant: 'neutral' };
     case 'draft':
     default:
-      return {
-        label: 'Draft',
-        classes: 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]',
-        icon: FileText,
-      };
+      return { label: 'Draft', variant: 'warning' };
   }
 }
 
@@ -309,7 +293,6 @@ export function AdminEventWorkspacePage() {
     WORKSPACE_TABS.find((tab) => tab.id === activeTab) ?? WORKSPACE_TABS[0];
 
   const statusBadge = event ? getStatusBadge(event.status) : null;
-  const StatusBadgeIcon = statusBadge?.icon ?? Clock;
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] font-sans text-base text-slate-900">
@@ -327,7 +310,7 @@ export function AdminEventWorkspacePage() {
 
               <Link
                 to="/admin/events"
-                className="inline-flex min-h-11 sm:min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-bold text-slate-800 transition-colors hover:bg-slate-50"
+                className="btn-tactile inline-flex min-h-11 sm:min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-bold text-slate-800 transition-colors hover:bg-slate-50"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                 <span>My Events</span>
@@ -340,7 +323,7 @@ export function AdminEventWorkspacePage() {
                   type="button"
                   onClick={() => void refreshData()}
                   disabled={refreshing}
-                  className="inline-flex min-h-11 sm:min-h-[56px] min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn-tactile inline-flex min-h-11 sm:min-h-[56px] min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`h-5 w-5 ${refreshing ? 'animate-spin' : ''}`}
@@ -363,7 +346,7 @@ export function AdminEventWorkspacePage() {
                         onClick={() => void handleStatusChange(option.value)}
                         disabled={updatingStatus}
                         aria-pressed={isSelected}
-                        className={`min-h-11 sm:min-h-[48px] rounded-lg px-3 sm:px-4 text-base font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                        className={`btn-tactile min-h-11 sm:min-h-[48px] rounded-lg px-3 sm:px-4 text-base font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                           isSelected
                             ? 'bg-[#0F766E] text-white hover:bg-[#115E59]'
                             : 'text-slate-700 hover:bg-white'
@@ -386,12 +369,11 @@ export function AdminEventWorkspacePage() {
                     {event.name}
                   </h1>
                   {statusBadge && (
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-sm font-bold ${statusBadge.classes}`}
-                    >
-                      <StatusBadgeIcon className="h-4 w-4" aria-hidden="true" />
-                      <span>{statusBadge.label}</span>
-                    </span>
+                    <StatusBadge
+                      variant={statusBadge.variant}
+                      label={statusBadge.label}
+                      pulse={statusBadge.pulse}
+                    />
                   )}
                 </div>
                 <p className="mt-1 hidden text-base text-slate-600 sm:block">
@@ -434,17 +416,13 @@ export function AdminEventWorkspacePage() {
         )}
 
         {loading ? (
-          <div className="flex w-full min-w-0 flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white px-6 py-16 text-center shadow-sm">
-            <Loader2 className="h-10 w-10 animate-spin text-[#0F766E]" aria-hidden="true" />
-            <p className="mt-4 text-lg font-bold text-slate-900">Loading Event Workspace</p>
-            <p className="mt-1 hidden text-base text-slate-600 sm:block">
-              Fetching your event details, groups, tables, and recipient list.
-            </p>
+          <div aria-label="Loading Event Workspace" className="w-full min-w-0">
+            <SkeletonList count={4} />
           </div>
         ) : loadError || !event ? (
           <div
             role="alert"
-            className="w-full min-w-0 rounded-2xl border-2 border-[#DC2626] bg-[#FEE2E2] p-6 text-[#991B1B] sm:p-8"
+            className="animate-pop-in w-full min-w-0 rounded-2xl border-2 border-[#DC2626] bg-[#FEE2E2] p-6 text-[#991B1B] sm:p-8"
           >
             <div className="flex items-start gap-3">
               <AlertTriangle
@@ -459,7 +437,7 @@ export function AdminEventWorkspacePage() {
                 <div className="mt-5 flex flex-wrap gap-3">
                   <Link
                     to="/admin/events"
-                    className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59]"
+                    className="btn-tactile inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59]"
                   >
                     <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                     <span>Back to My Events</span>
@@ -467,7 +445,7 @@ export function AdminEventWorkspacePage() {
                   <button
                     type="button"
                     onClick={() => void fetchWorkspaceData(true)}
-                    className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-base font-bold text-slate-900 transition-colors hover:bg-slate-50"
+                    className="btn-tactile inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-base font-bold text-slate-900 transition-colors hover:bg-slate-50"
                   >
                     <RefreshCw className="h-5 w-5" aria-hidden="true" />
                     <span>Try Again</span>
@@ -495,7 +473,7 @@ export function AdminEventWorkspacePage() {
                       aria-selected={isActive}
                       aria-controls={`panel-${tab.id}`}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-4 py-2 text-base font-bold transition-colors sm:min-h-[56px] ${
+                      className={`btn-tactile inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-4 py-2 text-base font-bold transition-colors sm:min-h-[56px] ${
                         isActive
                           ? 'bg-[#0F766E] text-white hover:bg-[#115E59]'
                           : 'border border-transparent bg-white text-slate-700 hover:border-slate-300 hover:bg-[#F8FAFC]'
@@ -514,6 +492,7 @@ export function AdminEventWorkspacePage() {
               id={`panel-${activeTab}`}
               aria-labelledby={`tab-${activeTab}`}
             >
+              <div key={activeTab} className="animate-page-enter">
               {activeTab === 'recipients' && (
                 <RecipientsTab
                   event={event}
@@ -579,6 +558,7 @@ export function AdminEventWorkspacePage() {
                   onRefresh={refreshData}
                 />
               )}
+              </div>
             </div>
           </>
         )}

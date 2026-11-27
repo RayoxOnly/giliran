@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import type { Event, Group, ServiceTable } from '../../types/database';
+import { StatusBadge } from '../ui/MotionPrimitives';
 
 export interface WavesTabProps {
   event: Event;
@@ -596,7 +597,7 @@ export function WavesTab({
               type="button"
               onClick={handleAutoSuggestWaves}
               disabled={isSavingSchedule}
-              className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-lg border border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              className="btn-tactile inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-lg border border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               <Sparkles className="h-5 w-5" aria-hidden="true" />
               Auto-Suggest Waves
@@ -605,7 +606,7 @@ export function WavesTab({
               type="button"
               onClick={handleSaveSchedule}
               disabled={isSavingSchedule || !isUtilValid}
-              className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              className="btn-tactile inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               {isSavingSchedule ? (
                 <RefreshCw className="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -620,7 +621,7 @@ export function WavesTab({
         {feedback && (
           <div
             role="status"
-            className={`mt-4 flex items-center gap-3 rounded-lg border px-4 py-3 text-base font-medium ${
+            className={`animate-pop-in mt-4 flex items-center gap-3 rounded-lg border px-4 py-3 text-base font-medium ${
               feedback.type === 'error'
                 ? 'border-red-300 bg-[#FEE2E2] text-[#DC2626]'
                 : 'border-emerald-300 bg-emerald-50 text-emerald-800'
@@ -770,16 +771,12 @@ export function WavesTab({
           {groups.length > 0 && (
             <div>
               {warningCount > 0 ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-3 py-1 text-sm font-semibold text-[#DC2626]">
-                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                  {warningCount}{' '}
-                  {warningCount === 1 ? 'group needs' : 'groups need'} attention
-                </span>
+                <StatusBadge
+                  variant="danger"
+                  label={`${warningCount} ${warningCount === 1 ? 'group needs' : 'groups need'} attention`}
+                />
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  All waves have enough time
-                </span>
+                <StatusBadge variant="success" label="All waves have enough time" />
               )}
             </div>
           )}
@@ -888,23 +885,10 @@ export function WavesTab({
                         />
                       </td>
                       <td className="px-4 py-3">
-                        {status.isWarning ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-3 py-1.5 text-sm font-semibold text-[#DC2626]">
-                            <AlertTriangle
-                              className="h-4 w-4 shrink-0"
-                              aria-hidden="true"
-                            />
-                            {status.label}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1.5 text-sm font-semibold text-emerald-800">
-                            <CheckCircle2
-                              className="h-4 w-4 shrink-0"
-                              aria-hidden="true"
-                            />
-                            {status.label}
-                          </span>
-                        )}
+                        <StatusBadge
+                          variant={status.isWarning ? 'danger' : 'success'}
+                          label={status.label}
+                        />
                       </td>
                     </tr>
                   );
@@ -933,7 +917,7 @@ export function WavesTab({
         {linkFeedback && (
           <div
             role="status"
-            className={`mb-4 flex items-center gap-3 rounded-lg border px-4 py-3 text-base font-medium ${
+            className={`animate-pop-in mb-4 flex items-center gap-3 rounded-lg border px-4 py-3 text-base font-medium ${
               linkFeedback.type === 'error'
                 ? 'border-red-300 bg-[#FEE2E2] text-[#DC2626]'
                 : 'border-emerald-300 bg-emerald-50 text-emerald-800'
@@ -983,23 +967,11 @@ export function WavesTab({
                       <span className="text-lg font-bold text-slate-900">
                         {table.name}
                       </span>
-                      {isActive ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">
-                          <CheckCircle2
-                            className="h-4 w-4 shrink-0"
-                            aria-hidden="true"
-                          />
-                          Active
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-3 py-1 text-sm font-semibold text-[#DC2626]">
-                          <ShieldOff
-                            className="h-4 w-4 shrink-0"
-                            aria-hidden="true"
-                          />
-                          Revoked
-                        </span>
-                      )}
+                      <StatusBadge
+                        variant={isActive ? 'success' : 'danger'}
+                        label={isActive ? 'Active' : 'Revoked'}
+                        pulse={isActive}
+                      />
                     </div>
 
                     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3">
@@ -1007,7 +979,7 @@ export function WavesTab({
                         type="button"
                         onClick={() => handleGenerateDeskLink(table)}
                         disabled={isBusy}
-                        className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                        className="btn-tactile inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                       >
                         {isGenerating ? (
                           <RefreshCw
@@ -1024,7 +996,7 @@ export function WavesTab({
                         type="button"
                         onClick={() => handleRevokeDeskLink(table)}
                         disabled={isBusy || !isActive}
-                        className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-5 py-3 text-base font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                        className="btn-tactile inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-5 py-3 text-base font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                       >
                         {isRevoking ? (
                           <RefreshCw
@@ -1049,7 +1021,7 @@ export function WavesTab({
                       <button
                         type="button"
                         onClick={() => handleCopyDeskLink(table.id, deskUrl)}
-                        className="inline-flex min-h-[56px] w-full min-w-0 shrink-0 items-center justify-center gap-2 rounded-lg border border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] transition-colors hover:bg-teal-50 sm:w-auto"
+                        className="btn-tactile inline-flex min-h-[56px] w-full min-w-0 shrink-0 items-center justify-center gap-2 rounded-lg border border-[#0F766E] bg-white px-5 py-3 text-base font-semibold text-[#0F766E] transition-colors hover:bg-teal-50 sm:w-auto"
                       >
                         {isCopied ? (
                           <>

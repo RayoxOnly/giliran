@@ -1,11 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ClipboardList,
-  ShieldAlert,
-} from 'lucide-react';
 import type { AuditLog, ServiceTable } from '../../types/database';
+import { StatusBadge } from '../ui/MotionPrimitives';
 
 export interface AuditLogsTabProps {
   auditLogs: AuditLog[];
@@ -34,34 +29,21 @@ function formatLogTimestamp(iso: string): string {
   });
 }
 
-function getResultBadge(result: string) {
+function getResultBadge(result: string): {
+  label: string;
+  variant: 'success' | 'warning' | 'danger' | 'neutral';
+} {
   const normalized = result.toLowerCase();
   if (normalized === 'success') {
-    return {
-      label: 'Success',
-      classes: 'border-[#16A34A] bg-[#DCFCE7] text-[#166534]',
-      icon: CheckCircle2,
-    };
+    return { label: 'Success', variant: 'success' };
   }
   if (normalized === 'duplicate_attempt') {
-    return {
-      label: 'Duplicate Attempt',
-      classes: 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]',
-      icon: AlertTriangle,
-    };
+    return { label: 'Duplicate Attempt', variant: 'warning' };
   }
   if (REJECTED_RESULTS.has(normalized)) {
-    return {
-      label: result.replace(/_/g, ' '),
-      classes: 'border-[#DC2626] bg-[#FEE2E2] text-[#991B1B]',
-      icon: ShieldAlert,
-    };
+    return { label: result.replace(/_/g, ' '), variant: 'danger' };
   }
-  return {
-    label: result.replace(/_/g, ' '),
-    classes: 'border-slate-300 bg-slate-100 text-slate-800',
-    icon: ClipboardList,
-  };
+  return { label: result.replace(/_/g, ' '), variant: 'neutral' };
 }
 
 export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({
@@ -150,7 +132,7 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveFilter(pill.id)}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2 text-base font-semibold transition sm:min-h-[56px] sm:py-2.5 ${
+              className={`btn-tactile inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2 text-base font-semibold transition sm:min-h-[56px] sm:py-2.5 ${
                 isSelected
                   ? 'border-[#0F766E] bg-[#0F766E] text-white'
                   : 'border-slate-300 bg-[#F8FAFC] text-slate-800 hover:bg-slate-100'
@@ -190,7 +172,6 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({
             <tbody className="divide-y divide-slate-200 bg-white">
               {filteredLogs.map((log) => {
                 const badge = getResultBadge(log.result);
-                const BadgeIcon = badge.icon;
                 const tableName = log.service_table_id
                   ? (tableNameById.get(log.service_table_id) ?? 'Unknown Table')
                   : 'Admin / Event';
@@ -208,12 +189,11 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({
                     </td>
                     <td className="px-4 py-3.5 text-slate-800">{tableName}</td>
                     <td className="px-4 py-3.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-bold capitalize ${badge.classes}`}
-                      >
-                        <BadgeIcon className="h-4 w-4" aria-hidden="true" />
-                        {badge.label}
-                      </span>
+                      <StatusBadge
+                        variant={badge.variant}
+                        label={badge.label}
+                        className="capitalize"
+                      />
                     </td>
                   </tr>
                 );
