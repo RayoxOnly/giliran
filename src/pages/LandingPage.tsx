@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AnimatePresence,
   motion,
+  useMotionTemplate,
   useMotionValue,
   useSpring,
   useTransform,
@@ -10,7 +11,6 @@ import {
 import {
   ArrowRight,
   CalendarCheck,
-  CheckCircle2,
   ClipboardCheck,
   Clock,
   CopyCheck,
@@ -21,8 +21,10 @@ import {
   QrCode,
   RotateCcw,
   ScanLine,
+  Sparkles,
   Users,
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { Logo } from '../components/Logo';
 
 const MotionLink = motion.create(Link);
@@ -37,7 +39,7 @@ const HERO_CONTAINER_VARIANTS = {
 };
 
 const HERO_ITEM_VARIANTS = {
-  hidden: { opacity: 0, y: 24 },
+  hidden: { opacity: 0, y: 20 },
   visible: {
     opacity: 1,
     y: 0,
@@ -66,7 +68,7 @@ const STEPS_CONTAINER_VARIANTS = {
 };
 
 const STEP_CARD_VARIANTS = {
-  hidden: { opacity: 0, y: 24 },
+  hidden: { opacity: 0, y: 22 },
   visible: {
     opacity: 1,
     y: 0,
@@ -77,36 +79,30 @@ const STEP_CARD_VARIANTS = {
   },
 };
 
-const STEP_ICON_VARIANTS = {
-  rest: { scale: 1, rotate: 0 },
-  hover: {
-    scale: 1.14,
-    rotate: -5,
-    transition: { type: 'spring' as const, stiffness: 460, damping: 16 },
-  },
-};
-
 const STEPS = [
   {
-    step: '1',
+    step: 'STEP 1',
     title: 'Register & Schedule',
     description:
       'Add recipients, set item stock counts, and assign timed pickup windows before distribution starts.',
     icon: CalendarCheck,
+    preview: 'slots',
   },
   {
-    step: '2',
-    title: 'Scan & Hand Over',
+    step: 'STEP 2',
+    title: 'Issue 6-Char & QR Passes',
     description:
-      'Table staff scan each recipient QR coupon or enter the 6-character code to mark it claimed once.',
-    icon: ScanLine,
+      'Generate single-use digital passes with both a scannable QR code and a 6-character fallback code.',
+    icon: QrCode,
+    preview: 'pass',
   },
   {
-    step: '3',
-    title: 'Reconcile & Report',
+    step: 'STEP 3',
+    title: 'Instant 1-Tap Desk Lock',
     description:
-      'Track remaining stock in real time and export a clear hand-over log when the event closes.',
+      'Table staff scan or enter the code to lock the coupon in one tap and update remaining stock live.',
     icon: ClipboardCheck,
+    preview: 'lock',
   },
 ] as const;
 
@@ -137,19 +133,78 @@ const PROBLEMS = [
   },
 ] as const;
 
+function StepMiniPreview({ kind }: { kind: (typeof STEPS)[number]['preview'] }) {
+  if (kind === 'slots') {
+    return (
+      <div className="mt-5 rounded-xl border border-emerald-950/10 bg-[#F6F9F8] p-3">
+        <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
+            <Clock className="h-3.5 w-3.5 text-[#0F5C4D]" aria-hidden="true" />
+            09:00 – 10:00
+          </span>
+          <span className="font-mono text-[11px] font-semibold text-[#0F5C4D]">
+            40 / 50 packs
+          </span>
+        </div>
+        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-emerald-950/10">
+          <div className="h-full w-4/5 rounded-full bg-gradient-to-r from-[#0F5C4D] to-[#157F6B]" />
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'pass') {
+    return (
+      <div className="mt-5 flex items-center justify-between gap-2 rounded-xl border border-emerald-950/10 bg-[#F6F9F8] p-3">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#0F5C4D] shadow-sm ring-1 ring-emerald-950/10">
+            <QrCode className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <div className="text-[11px] font-medium text-[#475569]">Pass Code</div>
+            <div className="font-mono text-sm font-bold tracking-widest text-[#0F172A]">
+              K7M4P2
+            </div>
+          </div>
+        </div>
+        <span className="rounded-full bg-[#E6F4F1] px-2.5 py-0.5 text-[11px] font-semibold text-[#0F5C4D]">
+          Ready
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-5 flex items-center justify-between gap-2 rounded-xl border border-emerald-950/10 bg-[#F6F9F8] p-3">
+      <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
+        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0F5C4D] text-white">
+          <Lock className="h-3 w-3" aria-hidden="true" />
+        </span>
+        <span>1-Tap Desk Lock</span>
+      </div>
+      <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+        Claimed
+      </span>
+    </div>
+  );
+}
+
 export function LandingPage() {
   const [isStubClaimed, setIsStubClaimed] = useState(false);
 
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
-  const rotateX = useSpring(useTransform(pointerY, [-0.5, 0.5], [5, -5]), {
+  const rotateX = useSpring(useTransform(pointerY, [-0.5, 0.5], [6, -6]), {
     stiffness: 240,
     damping: 22,
   });
-  const rotateY = useSpring(useTransform(pointerX, [-0.5, 0.5], [-5, 5]), {
+  const rotateY = useSpring(useTransform(pointerX, [-0.5, 0.5], [-6, 6]), {
     stiffness: 240,
     damping: 22,
   });
+  const sheenX = useTransform(pointerX, [-0.5, 0.5], ['15%', '85%']);
+  const sheenY = useTransform(pointerY, [-0.5, 0.5], ['15%', '85%']);
+  const sheenBackground = useMotionTemplate`radial-gradient(circle at ${sheenX} ${sheenY}, rgba(21, 127, 107, 0.16), transparent 62%)`;
 
   function handleStubPointerMove(event: PointerEvent<HTMLDivElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -168,56 +223,61 @@ export function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] text-slate-900">
-      <header className="border-b border-slate-200/80 bg-white">
+    <div className="min-h-screen overflow-x-hidden bg-[#F6F9F8] text-[#0F172A]">
+      {/* Frosted-glass sticky top bar */}
+      <header className="sticky top-0 z-40 border-b border-emerald-900/5 bg-white/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6">
-          <Link to="/" aria-label="GILIRAN home" className="inline-flex min-h-11 shrink-0 items-center">
+          <Link
+            to="/"
+            aria-label="GILIRAN home"
+            className="inline-flex min-h-11 shrink-0 items-center"
+          >
             <Logo />
           </Link>
           <MotionLink
             to="/login"
-            initial="rest"
-            whileHover={{ y: -2 }}
+            whileHover={{ y: -1 }}
             whileTap={{ scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-            className="btn-tactile inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0F766E] px-4 text-sm font-semibold text-white shadow-sm hover:bg-[#115E59] hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] sm:min-h-[56px] sm:px-5 sm:text-base"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-gradient-to-r from-[#0F5C4D] to-[#157F6B] px-4 text-sm font-semibold text-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C4D] sm:px-5"
           >
             Sign In as Admin
           </MotionLink>
         </div>
       </header>
 
-      <main className="animate-page-enter mx-auto max-w-6xl space-y-10 px-4 py-8 sm:space-y-12 sm:px-6 sm:py-14">
-        {/* Hero Section */}
+      <main className="animate-page-enter">
+        {/* Split-Screen Hero on #F6F9F8 canvas */}
         <section
           aria-labelledby="hero-heading"
-          className="relative grid gap-8 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-10 lg:grid-cols-12 lg:items-center"
+          className="relative overflow-hidden border-b border-emerald-950/5 bg-[#F6F9F8]"
         >
-          {/* Ambient Background Glow & Subtle Floating Grid (GPU transform/opacity only) */}
+          {/* Ambient Animated Soft Emerald Radial Glow + .bg-dot-grid */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden"
           >
+            <div className="bg-dot-grid absolute inset-0 bg-[radial-gradient(rgba(15,92,77,0.11)_1px,transparent_1px)] opacity-70 [background-size:22px_22px]" />
             <motion.div
               animate={{
                 scale: [1, 1.08, 1],
-                opacity: [0.45, 0.7, 0.45],
-                x: [0, 18, 0],
-                y: [0, -12, 0],
+                opacity: [0.45, 0.72, 0.45],
+                x: [0, 20, 0],
+                y: [0, -14, 0],
               }}
               transition={{
                 duration: 10,
                 repeat: Infinity,
                 ease: 'easeInOut',
               }}
-              className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(15,118,110,0.16)_0%,rgba(230,244,241,0.35)_45%,transparent_72%)]"
+              className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[radial-gradient(circle,rgba(21,127,107,0.18)_0%,rgba(230,244,241,0.35)_45%,transparent_72%)]"
             />
             <motion.div
               animate={{
                 scale: [1, 1.06, 1],
-                opacity: [0.35, 0.55, 0.35],
-                x: [0, -14, 0],
-                y: [0, 10, 0],
+                opacity: [0.35, 0.58, 0.35],
+                x: [0, -16, 0],
+                y: [0, 12, 0],
               }}
               transition={{
                 duration: 12,
@@ -225,324 +285,351 @@ export function LandingPage() {
                 ease: 'easeInOut',
                 delay: 1.5,
               }}
-              className="absolute -bottom-28 -left-20 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(17,109,91,0.12)_0%,rgba(230,244,241,0.3)_50%,transparent_75%)]"
-            />
-            <motion.div
-              animate={{
-                x: [0, 16, 0],
-                y: [0, 16, 0],
-                opacity: [0.3, 0.45, 0.3],
-              }}
-              transition={{
-                duration: 14,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }}
-              className="absolute -inset-6 bg-[linear-gradient(to_right,rgba(15,118,110,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,118,110,0.04)_1px,transparent_1px)] bg-[size:32px_32px]"
+              className="absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(15,92,77,0.14)_0%,rgba(230,244,241,0.28)_50%,transparent_75%)]"
             />
           </div>
 
-          <motion.div
-            variants={HERO_CONTAINER_VARIANTS}
-            initial="hidden"
-            animate="visible"
-            className="relative z-10 min-w-0 space-y-6 lg:col-span-7"
-          >
+          <div className="relative z-10 mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-20">
+            {/* Left Column */}
             <motion.div
-              variants={HERO_ITEM_VARIANTS}
-              className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#0F766E]/30 bg-[#E6F4F1] px-3.5 py-1.5 text-sm font-semibold text-[#0F766E]"
+              variants={HERO_CONTAINER_VARIANTS}
+              initial="hidden"
+              animate="visible"
+              className="min-w-0 space-y-6 lg:col-span-7"
             >
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Civic &amp; Community Distribution Triage</span>
-            </motion.div>
-
-            <motion.h1
-              variants={HERO_ITEM_VARIANTS}
-              id="hero-heading"
-              className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.5rem] lg:leading-tight"
-            >
-              Everyone gets their turn, once, on time.
-            </motion.h1>
-
-            <motion.p
-              variants={HERO_ITEM_VARIANTS}
-              className="text-base leading-relaxed text-slate-700 sm:text-lg"
-            >
-              GILIRAN helps local organizers run orderly food, aid, and supply
-              distributions with single-use digital coupons. Event Admins set up
-              pickup windows, track stock counts, and issue 6-character codes or
-              QR passes for every registered household. Table Staff scan and
-              confirm each hand-over in seconds, even on busy distribution days.
-            </motion.p>
-
-            <motion.div
-              variants={HERO_ITEM_VARIANTS}
-              className="flex flex-col gap-3 sm:flex-row sm:items-center"
-            >
-              <MotionLink
-                to="/login"
-                initial="rest"
-                whileHover="hover"
-                whileTap={{ scale: 0.97 }}
-                variants={{
-                  rest: { y: 0 },
-                  hover: {
-                    y: -2,
-                    transition: { type: 'spring', stiffness: 420, damping: 24 },
-                  },
-                }}
-                className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-6 text-base font-semibold text-white shadow-sm transition-shadow hover:bg-[#115E59] hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] sm:w-auto"
-              >
-                <span>Sign In as Admin</span>
-                <motion.span
-                  variants={CTA_ARROW_VARIANTS}
-                  className="inline-flex items-center"
-                >
-                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                </motion.span>
-              </MotionLink>
-            </motion.div>
-
-            <motion.div
-              variants={HERO_ITEM_VARIANTS}
-              className="rounded-xl border border-slate-200/80 bg-[#F6F9F8] px-4 py-3 text-base text-slate-700"
-            >
-              <strong className="font-semibold text-slate-900">
-                Table Staff:
-              </strong>{' '}
-              Table Staff do not need an account—open the desk link shared by
-              your Event Admin.
-            </motion.div>
-          </motion.div>
-
-          {/* Interactive Sample Coupon Stub Card */}
-          <div
-            className="relative z-10 min-w-0 lg:col-span-5"
-            style={{ perspective: 950 }}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-              style={{
-                rotateX,
-                rotateY,
-                transformStyle: 'preserve-3d',
-              }}
-              whileHover={{ y: -4 }}
-              onPointerMove={handleStubPointerMove}
-              onPointerLeave={handleStubPointerLeave}
-              onClick={toggleStubClaimed}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  toggleStubClaimed();
-                }
-              }}
-              aria-pressed={isStubClaimed}
-              aria-label={
-                isStubClaimed
-                  ? 'Sample Pickup Stub K7M4P2, currently Claimed and Locked. Activate to reset.'
-                  : 'Sample Pickup Stub K7M4P2, currently Ready to Claim. Activate to simulate scan.'
-              }
-              className={`group relative cursor-pointer select-none overflow-hidden rounded-2xl border p-5 shadow-sm transition-colors duration-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] sm:p-6 ${
-                isStubClaimed
-                  ? 'border-amber-300/90 bg-[#F6F9F8]'
-                  : 'border-slate-200/80 bg-[#F8FAFC] hover:border-[#116D5B]/50'
-              }`}
-            >
-              {/* Continuous Laser / Shimmer Scan Line */}
               <motion.div
-                aria-hidden="true"
-                animate={{
-                  y: ['-20%', '380%', '-20%'],
-                  opacity: isStubClaimed ? [0.15, 0.25, 0.15] : [0.35, 0.85, 0.35],
-                }}
-                transition={{
-                  duration: 3.6,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                }}
-                className="pointer-events-none absolute inset-x-0 top-0 z-20 h-12 bg-gradient-to-b from-transparent via-[#0F766E]/15 to-transparent"
+                variants={HERO_ITEM_VARIANTS}
+                className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-emerald-900/10 bg-white/90 px-3.5 py-1.5 text-sm font-semibold text-[#0F5C4D] shadow-sm backdrop-blur-sm"
               >
-                <div className="mx-3 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#116D5B]/75 to-transparent shadow-[0_0_10px_rgba(15,118,110,0.45)]" />
+                <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#157F6B] opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#157F6B]" />
+                </span>
+                <span className="truncate">Civic &amp; Community Distribution Triage</span>
               </motion.div>
 
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-4">
-                <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-600">
-                  <span className="relative inline-flex h-7 w-7 items-center justify-center overflow-hidden rounded-md bg-[#E6F4F1]">
-                    <QrCode className="h-4 w-4 shrink-0 text-[#0F766E]" aria-hidden="true" />
-                    <motion.span
+              <motion.h1
+                variants={HERO_ITEM_VARIANTS}
+                id="hero-heading"
+                className="text-3xl font-bold leading-[1.12] tracking-[-0.03em] text-[#0F172A] sm:text-5xl lg:text-[3.25rem]"
+              >
+                Everyone gets their turn,{' '}
+                <span className="bg-gradient-to-r from-[#0F5C4D] to-[#157F6B] bg-clip-text text-transparent">
+                  once, on time.
+                </span>
+              </motion.h1>
+
+              <motion.p
+                variants={HERO_ITEM_VARIANTS}
+                className="max-w-xl text-base leading-relaxed text-[#475569] sm:text-lg"
+              >
+                GILIRAN helps local organizers run orderly food, aid, and supply
+                distributions with single-use digital coupons. Event Admins
+                schedule pickup windows and track live stock, while Table Staff
+                verify each hand-over in seconds.
+              </motion.p>
+
+              <motion.div
+                variants={HERO_ITEM_VARIANTS}
+                className="flex flex-col gap-3 sm:flex-row sm:items-center"
+              >
+                <MotionLink
+                  to="/login"
+                  initial="rest"
+                  whileHover="hover"
+                  whileTap={{ scale: 0.97 }}
+                  variants={{
+                    rest: { y: 0 },
+                    hover: {
+                      y: -2,
+                      transition: { type: 'spring', stiffness: 420, damping: 24 },
+                    },
+                  }}
+                  className="group relative inline-flex min-h-[56px] w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#0F5C4D] to-[#157F6B] px-6 text-base font-semibold text-white shadow-md transition-shadow hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C4D] sm:w-auto"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+                  />
+                  <span className="relative z-10">Sign In as Admin</span>
+                  <motion.span
+                    variants={CTA_ARROW_VARIANTS}
+                    className="relative z-10 inline-flex items-center"
+                  >
+                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                  </motion.span>
+                </MotionLink>
+              </motion.div>
+
+              <motion.div
+                variants={HERO_ITEM_VARIANTS}
+                className="flex items-start gap-3 rounded-2xl border border-emerald-950/10 bg-white/85 px-4 py-3.5 text-sm text-[#475569] shadow-sm backdrop-blur-sm sm:text-base"
+              >
+                <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E6F4F1] text-[#0F5C4D]">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <p className="min-w-0 leading-relaxed">
+                  <strong className="font-semibold text-[#0F172A]">
+                    Table Staff:
+                  </strong>{' '}
+                  No account needed — open the desk link shared by your Event
+                  Admin.
+                </p>
+              </motion.div>
+            </motion.div>
+
+            {/* Right Column — Interactive Apple-Wallet-Style Digital Pass */}
+            <div
+              className="relative min-w-0 lg:col-span-5"
+              style={{ perspective: 1000 }}
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                style={{
+                  rotateX,
+                  rotateY,
+                  transformStyle: 'preserve-3d',
+                }}
+                whileHover={{ y: -4 }}
+                onPointerMove={handleStubPointerMove}
+                onPointerLeave={handleStubPointerLeave}
+                onClick={toggleStubClaimed}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleStubClaimed();
+                  }
+                }}
+                aria-pressed={isStubClaimed}
+                aria-label={
+                  isStubClaimed
+                    ? 'Sample Pickup Stub K7M4P2, currently Claimed and Locked. Activate to reset.'
+                    : 'Sample Pickup Stub K7M4P2, currently Ready to Claim. Activate to test claim.'
+                }
+                className={`surface-elevated group relative cursor-pointer select-none overflow-hidden rounded-3xl border bg-white shadow-[0_22px_50px_-14px_rgba(15,92,77,0.16)] transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C4D] ${
+                  isStubClaimed
+                    ? 'border-amber-400/70'
+                    : 'border-emerald-950/10 hover:border-[#157F6B]/40'
+                }`}
+              >
+                {/* Holographic / Mint Light Sheen on Pointer Hover */}
+                <motion.div
+                  aria-hidden="true"
+                  style={{ background: sheenBackground }}
+                  className="pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                />
+
+                {/* Pass Header */}
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-br from-[#0F5C4D] to-[#157F6B] px-5 py-4 text-white sm:px-6">
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-50">
+                    <QrCode className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>SAMPLE PICKUP STUB</span>
+                  </div>
+
+                  <AnimatePresence mode="wait">
+                    {isStubClaimed ? (
+                      <motion.span
+                        key="claimed"
+                        initial={{ opacity: 0, scale: 0.82, y: -4 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.85, y: 4 }}
+                        transition={{ type: 'spring', stiffness: 460, damping: 22 }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/70 bg-slate-900 px-3 py-1 text-xs font-semibold text-amber-300 shadow-sm"
+                      >
+                        <svg
+                          viewBox="0 0 20 20"
+                          fill="none"
+                          className="h-3.5 w-3.5 shrink-0 text-amber-300"
+                          aria-hidden="true"
+                        >
+                          <motion.path
+                            d="M4.5 10.5L8.2 14.2L15.5 6.5"
+                            stroke="currentColor"
+                            strokeWidth="2.4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            initial={{ pathLength: 0 }}
+                            animate={{ pathLength: 1 }}
+                            transition={{ duration: 0.35, ease: 'easeOut', delay: 0.05 }}
+                          />
+                        </svg>
+                        <span>Claimed &amp; Locked</span>
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="ready"
+                        initial={{ opacity: 0, scale: 0.88, y: -4 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.85, y: 4 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[#0F5C4D] shadow-sm"
+                      >
+                        <span className="h-2 w-2 rounded-full bg-[#157F6B]" />
+                        <span>Ready to Claim</span>
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Pass Body: QR + Code with Laser Scan Line */}
+                <div className="relative z-10 px-5 pt-5 pb-4 sm:px-6">
+                  <div className="relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-emerald-950/10 bg-[#F6F9F8] p-4">
+                    {/* Continuous Smooth Laser Scan Line */}
+                    <motion.div
                       aria-hidden="true"
-                      animate={{ y: [-12, 14, -12] }}
+                      animate={{
+                        y: ['-20%', '260%', '-20%'],
+                        opacity: isStubClaimed ? [0.15, 0.3, 0.15] : [0.4, 0.9, 0.4],
+                      }}
                       transition={{
-                        duration: 2.2,
+                        duration: 3.4,
                         repeat: Infinity,
                         ease: 'easeInOut',
                       }}
-                      className="pointer-events-none absolute inset-x-0.5 h-[1.5px] bg-[#0F766E]/80"
-                    />
-                  </span>
-                  <span>Sample Pickup Stub</span>
+                      className="pointer-events-none absolute inset-x-0 top-0 z-20 h-10 bg-gradient-to-b from-transparent via-[#157F6B]/15 to-transparent"
+                    >
+                      <div className="mx-2 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#157F6B] to-transparent shadow-[0_0_10px_rgba(21,127,107,0.5)]" />
+                    </motion.div>
+
+                    <div className="relative z-10 shrink-0 rounded-xl bg-white p-2 shadow-sm ring-1 ring-emerald-950/10">
+                      <QRCodeSVG
+                        value="GILIRAN:K7M4P2"
+                        size={72}
+                        bgColor="#FFFFFF"
+                        fgColor={isStubClaimed ? '#64748B' : '#0F172A'}
+                        level="M"
+                      />
+                    </div>
+
+                    <div className="relative z-10 min-w-0 flex-1 text-right">
+                      <div className="text-xs font-medium uppercase tracking-wider text-[#475569]">
+                        Coupon Code
+                      </div>
+                      <div
+                        className={`mt-1 font-mono text-2xl font-bold tracking-[0.18em] transition-colors duration-300 sm:text-3xl ${
+                          isStubClaimed ? 'text-slate-400 line-through' : 'text-[#0F172A]'
+                        }`}
+                      >
+                        K7M4P2
+                      </div>
+                      <AnimatePresence>
+                        {isStubClaimed && (
+                          <motion.span
+                            initial={{ scale: 0, rotate: -14, opacity: 0 }}
+                            animate={{ scale: 1, rotate: -4, opacity: 1 }}
+                            exit={{ scale: 0, opacity: 0 }}
+                            transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+                            className="mt-1.5 inline-flex items-center gap-1 rounded border border-amber-500/60 bg-amber-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-800"
+                          >
+                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            <span>Verified</span>
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </div>
                 </div>
 
-                <AnimatePresence mode="wait">
-                  {isStubClaimed ? (
-                    <motion.span
-                      key="claimed"
-                      initial={{ opacity: 0, scale: 0.82, y: -4 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.85, y: 4 }}
-                      transition={{ type: 'spring', stiffness: 460, damping: 22 }}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/70 bg-slate-900 px-3 py-1 text-sm font-semibold text-amber-300 shadow-sm"
-                    >
-                      <svg
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        className="h-4 w-4 shrink-0 text-amber-300"
-                        aria-hidden="true"
-                      >
-                        <motion.path
-                          d="M4.5 10.5L8.2 14.2L15.5 6.5"
-                          stroke="currentColor"
-                          strokeWidth="2.4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          initial={{ pathLength: 0 }}
-                          animate={{ pathLength: 1 }}
-                          transition={{ duration: 0.35, ease: 'easeOut', delay: 0.05 }}
-                        />
-                      </svg>
-                      <span>Claimed &amp; Locked</span>
-                    </motion.span>
-                  ) : (
-                    <motion.span
-                      key="ready"
-                      initial={{ opacity: 0, scale: 0.88, y: -4 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.85, y: 4 }}
-                      transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-3 py-1 text-sm font-semibold text-white shadow-sm"
-                    >
-                      Ready to Claim
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-              </div>
+                {/* Dashed Tear-Line Divider with Side Ticket-Perforation Notches */}
+                <div className="relative z-10 flex items-center px-5 sm:px-6">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-3.5 top-1/2 h-7 w-7 -translate-y-1/2 rounded-full border border-emerald-950/10 bg-[#F6F9F8]"
+                  />
+                  <div className="w-full border-t-2 border-dashed border-emerald-950/15" />
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-3.5 top-1/2 h-7 w-7 -translate-y-1/2 rounded-full border border-emerald-950/10 bg-[#F6F9F8]"
+                  />
+                </div>
 
-              <div className="relative z-10 mt-5 space-y-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-sm font-medium text-slate-600">
-                    Coupon Code
-                  </span>
-                  <div className="flex items-center gap-2">
+                {/* Pass Details & Interactive Hint */}
+                <div className="relative z-10 space-y-4 px-5 pt-4 pb-5 sm:px-6">
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium text-[#475569]">
+                        Pickup Slot
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                        <Clock className="h-4 w-4 shrink-0 text-[#0F5C4D]" aria-hidden="true" />
+                        <span>09:30 – 10:00</span>
+                      </div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium text-[#475569]">
+                        Allocation
+                      </div>
+                      <div className="mt-0.5 font-semibold text-[#0F172A]">
+                        1 Supply Pack
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-950/10 pt-3">
+                    <span className="text-xs font-medium text-[#475569]">
+                      Click pass to test claim
+                    </span>
                     <span
-                      className={`font-mono text-2xl font-bold tracking-widest transition-colors duration-300 ${
-                        isStubClaimed ? 'text-slate-500' : 'text-slate-900'
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        isStubClaimed
+                          ? 'bg-slate-100 text-slate-700'
+                          : 'bg-[#E6F4F1] text-[#0F5C4D]'
                       }`}
                     >
-                      K7M4P2
-                    </span>
-                    <AnimatePresence>
-                      {isStubClaimed && (
-                        <motion.span
-                          initial={{ scale: 0, rotate: -18, opacity: 0 }}
-                          animate={{ scale: 1, rotate: -6, opacity: 1 }}
-                          exit={{ scale: 0, opacity: 0 }}
-                          transition={{ type: 'spring', stiffness: 500, damping: 20 }}
-                          className="inline-flex items-center gap-1 rounded border border-amber-500/60 bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-800"
-                        >
-                          <Lock className="h-3 w-3" aria-hidden="true" />
-                          <span>Verified</span>
-                        </motion.span>
+                      {isStubClaimed ? (
+                        <>
+                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Tap to reset</span>
+                        </>
+                      ) : (
+                        <>
+                          <ScanLine className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Simulate scan</span>
+                        </>
                       )}
-                    </AnimatePresence>
+                    </span>
                   </div>
                 </div>
-
-                <div className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-base">
-                  <div className="min-w-0">
-                    <div className="text-sm text-slate-600">Pickup Slot</div>
-                    <div className="mt-0.5 flex items-center gap-1.5 font-semibold text-slate-900">
-                      <Clock className="h-4 w-4 shrink-0 text-[#0F766E]" aria-hidden="true" />
-                      <span>09:30 – 10:00</span>
-                    </div>
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm text-slate-600">Allocation</div>
-                    <div className="mt-0.5 font-semibold text-slate-900">
-                      1 Supply Pack
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-3">
-                <p className="min-w-0 flex-1 text-sm text-slate-600">
-                  Single-use pass verified at the table desk. Marks as claimed
-                  immediately after hand-over.
-                </p>
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleStubClaimed();
-                  }}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] ${
-                    isStubClaimed
-                      ? 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
-                      : 'border-[#0F766E]/30 bg-[#E6F4F1] text-[#0F766E] hover:border-[#116D5B] hover:bg-[#0F766E] hover:text-white'
-                  }`}
-                >
-                  {isStubClaimed ? (
-                    <>
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Reset Stub</span>
-                    </>
-                  ) : (
-                    <>
-                      <ScanLine className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Simulate Scan</span>
-                    </>
-                  )}
-                </motion.button>
-              </div>
-            </motion.div>
+              </motion.div>
+            </div>
           </div>
         </section>
 
-        {/* 3-Step How-It-Works Strip */}
-        <section aria-labelledby="how-it-works-heading" className="space-y-5">
-          <div className="space-y-1">
+        {/* Bento-Style "How It Works" Section */}
+        <section
+          aria-labelledby="how-it-works-heading"
+          className="mx-auto max-w-6xl space-y-6 px-4 py-12 sm:px-6 sm:py-16"
+        >
+          <div className="space-y-1.5">
             <h2
               id="how-it-works-heading"
-              className="text-2xl font-bold tracking-tight text-slate-900"
+              className="text-2xl font-bold tracking-[-0.02em] text-[#0F172A] sm:text-3xl"
             >
               How It Works
             </h2>
-            <p className="text-base text-slate-700">
+            <p className="text-base text-[#475569]">
               Three clear steps from setup to final hand-over count.
             </p>
           </div>
 
           <div className="relative">
-            {/* Animated Progress Connector Line (Desktop) */}
+            {/* Animated Horizontal Progress Connector Line (Desktop) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute left-[16%] right-[16%] top-1/2 hidden -translate-y-1/2 md:block"
+              className="pointer-events-none absolute left-[16%] right-[16%] top-12 hidden md:block"
             >
-              <div className="h-0.5 w-full rounded-full bg-slate-200/80" />
+              <div className="h-0.5 w-full rounded-full bg-emerald-950/10" />
               <motion.div
                 initial={{ scaleX: 0 }}
                 whileInView={{ scaleX: 1 }}
                 viewport={{ once: true, amount: 0.25 }}
                 transition={{ duration: 0.85, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 style={{ originX: 0 }}
-                className="-mt-0.5 h-0.5 w-full rounded-full bg-gradient-to-r from-[#0F766E] via-[#116D5B] to-[#0F766E]"
+                className="-mt-0.5 h-0.5 w-full rounded-full bg-gradient-to-r from-[#0F5C4D] via-[#157F6B] to-[#0F5C4D]"
               />
             </div>
 
@@ -553,7 +640,7 @@ export function LandingPage() {
               viewport={{ once: true, amount: 0.25 }}
               className="relative grid gap-5 md:grid-cols-3"
             >
-              {STEPS.map((item, index) => {
+              {STEPS.map((item) => {
                 const Icon = item.icon;
                 return (
                   <motion.div
@@ -561,48 +648,28 @@ export function LandingPage() {
                     variants={STEP_CARD_VARIANTS}
                     whileHover={{
                       y: -6,
-                      borderColor: '#116D5B',
                       transition: { type: 'spring', stiffness: 360, damping: 24 },
                     }}
-                    className="relative flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md"
+                    className="relative flex min-w-0 flex-col justify-between rounded-2xl border border-emerald-950/10 bg-white p-6 shadow-sm transition-all duration-200 hover:border-[#157F6B]/50 hover:shadow-[0_14px_30px_-10px_rgba(15,92,77,0.16)]"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-3">
-                        <motion.span
-                          variants={STEP_ICON_VARIANTS}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#E6F4F1] text-[#0F766E]"
-                        >
+                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F5C4D]">
                           <Icon className="h-5 w-5" aria-hidden="true" />
-                        </motion.span>
-                        <span className="font-mono text-sm font-bold text-slate-500">
-                          STEP {item.step}
+                        </span>
+                        <span className="font-mono text-xs font-bold tracking-wider text-[#0F5C4D]">
+                          {item.step}
                         </span>
                       </div>
-                      <h3 className="mt-4 text-lg font-bold text-slate-900">
-                        {item.step}. {item.title}
+                      <h3 className="mt-4 text-lg font-bold text-[#0F172A]">
+                        {item.title}
                       </h3>
-                      <p className="mt-2 text-base leading-relaxed text-slate-700">
+                      <p className="mt-2 text-sm leading-relaxed text-[#475569] sm:text-base">
                         {item.description}
                       </p>
                     </div>
 
-                    {index < STEPS.length - 1 && (
-                      <>
-                        <div
-                          className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-[#0F766E] md:hidden"
-                          aria-hidden="true"
-                        >
-                          <span>Next step</span>
-                          <ArrowRight className="h-4 w-4" />
-                        </div>
-                        <span
-                          className="pointer-events-none absolute -right-3.5 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[#116D5B]/30 bg-white text-[#0F766E] shadow-sm md:inline-flex"
-                          aria-hidden="true"
-                        >
-                          <ArrowRight className="h-4 w-4" />
-                        </span>
-                      </>
-                    )}
+                    <StepMiniPreview kind={item.preview} />
                   </motion.div>
                 );
               })}
@@ -611,15 +678,18 @@ export function LandingPage() {
         </section>
 
         {/* 4-Card Problem Grid */}
-        <section aria-labelledby="problems-heading" className="space-y-5">
-          <div className="space-y-1">
+        <section
+          aria-labelledby="problems-heading"
+          className="mx-auto max-w-6xl space-y-6 px-4 pb-14 sm:px-6 sm:pb-20"
+        >
+          <div className="space-y-1.5">
             <h2
               id="problems-heading"
-              className="text-2xl font-bold tracking-tight text-slate-900"
+              className="text-2xl font-bold tracking-[-0.02em] text-[#0F172A] sm:text-3xl"
             >
               Built for Real Distribution Desks
             </h2>
-            <p className="text-base text-slate-700">
+            <p className="text-base text-[#475569]">
               Practical safeguards for the four issues that slow down community
               hand-overs.
             </p>
@@ -631,17 +701,17 @@ export function LandingPage() {
               return (
                 <article
                   key={problem.title}
-                  className="animate-card-enter min-w-0 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-200 hover:border-slate-300 hover:shadow-md"
+                  className="surface-soft animate-card-enter min-w-0 rounded-2xl border border-emerald-950/10 bg-white p-6 shadow-sm transition-all duration-200 hover:border-[#157F6B]/40 hover:shadow-md"
                 >
                   <div className="flex items-start gap-4">
-                    <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-[#F8FAFC] text-[#0F766E]">
+                    <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-950/10 bg-[#F6F9F8] text-[#0F5C4D]">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-lg font-bold text-slate-900">
+                      <h3 className="text-lg font-bold text-[#0F172A]">
                         {problem.title}
                       </h3>
-                      <p className="mt-2 text-base leading-relaxed text-slate-700">
+                      <p className="mt-2 text-sm leading-relaxed text-[#475569] sm:text-base">
                         {problem.description}
                       </p>
                     </div>
@@ -653,12 +723,12 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-slate-200/80 bg-white">
+      <footer className="border-t border-emerald-950/10 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 sm:flex-row sm:items-center sm:px-6">
           <div className="min-w-0 space-y-1">
-            <div className="flex min-w-0 items-center gap-3 text-base text-slate-700">
+            <div className="flex min-w-0 items-center gap-3 text-sm text-[#475569] sm:text-base">
               <FileSpreadsheet
-                className="h-5 w-5 shrink-0 text-[#0F766E]"
+                className="h-5 w-5 shrink-0 text-[#0F5C4D]"
                 aria-hidden="true"
               />
               <span>
@@ -671,7 +741,7 @@ export function LandingPage() {
           </div>
           <Link
             to="/login"
-            className="btn-tactile inline-flex min-h-[56px] w-full shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-[#F8FAFC] px-5 text-base font-semibold text-slate-900 shadow-sm hover:border-[#0F766E] hover:text-[#0F766E] sm:w-auto"
+            className="btn-tactile inline-flex min-h-[48px] w-full shrink-0 items-center justify-center rounded-xl border border-emerald-950/10 bg-[#F6F9F8] px-5 text-sm font-semibold text-[#0F172A] shadow-sm hover:border-[#0F5C4D] hover:text-[#0F5C4D] sm:w-auto sm:text-base"
           >
             Event Admin Login
           </Link>

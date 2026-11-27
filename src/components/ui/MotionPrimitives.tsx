@@ -82,7 +82,7 @@ export function AnimatedProgressBar({
   value,
   max,
   label,
-  colorClass = 'bg-[#0F766E]',
+  colorClass = 'bg-gradient-to-r from-[#0F5C4D] to-[#157F6B]',
   className = '',
 }: AnimatedProgressBarProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -209,7 +209,7 @@ export function StatusBadge({
 export function SkeletonCard({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}
+      className={`rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm ${className}`}
       aria-hidden="true"
     >
       <div className="flex items-center justify-between gap-3">

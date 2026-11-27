@@ -244,8 +244,8 @@ function AnimatedEmeraldCheckmark({ size = 'md' }: { size?: 'sm' | 'md' }) {
 
 function QRScanOverlay() {
   const cornerPulse = {
-    opacity: [0.6, 1, 0.6],
-    scale: [1, 1.03, 1],
+    opacity: [0.65, 1, 0.65],
+    scale: [1, 1.04, 1],
   };
   const cornerTransition = {
     duration: 1.8,
@@ -256,33 +256,34 @@ function QRScanOverlay() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-10 p-3"
+      className="pointer-events-none absolute inset-0 z-10 p-3.5"
     >
+      <div className="absolute inset-3 rounded-xl border border-emerald-400/25 shadow-[inset_0_0_24px_rgba(16,185,129,0.14)]" />
       <motion.span
         animate={cornerPulse}
         transition={cornerTransition}
-        className="absolute left-3 top-3 h-6 w-6 rounded-tl-lg border-l-[3px] border-t-[3px] border-emerald-400"
+        className="absolute left-3 top-3 h-7 w-7 rounded-tl-xl border-l-[3.5px] border-t-[3.5px] border-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.6)]"
       />
       <motion.span
         animate={cornerPulse}
         transition={cornerTransition}
-        className="absolute right-3 top-3 h-6 w-6 rounded-tr-lg border-r-[3px] border-t-[3px] border-emerald-400"
+        className="absolute right-3 top-3 h-7 w-7 rounded-tr-xl border-r-[3.5px] border-t-[3.5px] border-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.6)]"
       />
       <motion.span
         animate={cornerPulse}
         transition={cornerTransition}
-        className="absolute bottom-3 left-3 h-6 w-6 rounded-bl-lg border-b-[3px] border-l-[3px] border-emerald-400"
+        className="absolute bottom-3 left-3 h-7 w-7 rounded-bl-xl border-b-[3.5px] border-l-[3.5px] border-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.6)]"
       />
       <motion.span
         animate={cornerPulse}
         transition={cornerTransition}
-        className="absolute bottom-3 right-3 h-6 w-6 rounded-br-lg border-b-[3px] border-r-[3px] border-emerald-400"
+        className="absolute bottom-3 right-3 h-7 w-7 rounded-br-xl border-b-[3.5px] border-r-[3.5px] border-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.6)]"
       />
       <motion.div
         initial={{ top: '12%' }}
         animate={{ top: ['12%', '86%', '12%'] }}
-        transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute left-4 right-4 h-0.5 rounded-full bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_2px_rgba(52,211,153,0.85)]"
+        transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute left-4 right-4 h-0.5 rounded-full bg-gradient-to-r from-transparent via-emerald-300 to-transparent shadow-[0_0_14px_3px_rgba(52,211,153,0.9)]"
       />
     </div>
   );
@@ -330,6 +331,7 @@ export function DeskPage() {
 
   const html5QrRef = useRef<Html5Qrcode | null>(null);
   const isSyncingRef = useRef<boolean>(false);
+  const codeInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const isEffectivelyOffline = !isOnline || isOfflineMode;
   const activeTableId = context?.table_id ?? snapshotMeta?.table_id ?? null;
@@ -851,6 +853,90 @@ export function DeskPage() {
     });
   };
 
+  const codeBoxes = Array.from({ length: 6 }, (_, i) => manualCode[i] ?? '');
+
+  const updateCodeBoxes = (nextBoxes: string[]) => {
+    setManualCode(nextBoxes.join('').slice(0, 6));
+    setLookupError(null);
+  };
+
+  const handleCodeBoxChange = (index: number, rawValue: string) => {
+    const cleaned = rawValue.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!cleaned) {
+      const next = [...codeBoxes];
+      next[index] = '';
+      updateCodeBoxes(next);
+      return;
+    }
+
+    if (cleaned.length > 1) {
+      const next = [...codeBoxes];
+      const startIndex = cleaned.length >= 6 ? 0 : index;
+      for (let offset = 0; offset < cleaned.length && startIndex + offset < 6; offset++) {
+        next[startIndex + offset] = cleaned[offset];
+      }
+      updateCodeBoxes(next);
+      const focusIdx = Math.min(5, startIndex + cleaned.length);
+      codeInputRefs.current[focusIdx]?.focus();
+      return;
+    }
+
+    const next = [...codeBoxes];
+    next[index] = cleaned;
+    updateCodeBoxes(next);
+    if (index < 5) {
+      codeInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleCodeBoxKeyDown = (
+    index: number,
+    e: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (e.key === 'Backspace') {
+      if (codeBoxes[index]) {
+        e.preventDefault();
+        const next = [...codeBoxes];
+        next[index] = '';
+        updateCodeBoxes(next);
+      } else if (index > 0) {
+        e.preventDefault();
+        const next = [...codeBoxes];
+        next[index - 1] = '';
+        updateCodeBoxes(next);
+        codeInputRefs.current[index - 1]?.focus();
+      }
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      e.preventDefault();
+      codeInputRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      e.preventDefault();
+      codeInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleCodeBoxPaste = (
+    index: number,
+    e: React.ClipboardEvent<HTMLInputElement>
+  ) => {
+    e.preventDefault();
+    const pasted = e.clipboardData
+      .getData('text')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, 6);
+    if (!pasted) return;
+
+    const next = [...codeBoxes];
+    const startIndex = pasted.length === 6 ? 0 : index;
+    for (let offset = 0; offset < pasted.length && startIndex + offset < 6; offset++) {
+      next[startIndex + offset] = pasted[offset];
+    }
+    updateCodeBoxes(next);
+    const focusIdx = Math.min(5, startIndex + pasted.length - (pasted.length === 6 ? 1 : 0));
+    codeInputRefs.current[focusIdx]?.focus();
+  };
+
   const handleConfirmHandover = async () => {
     if (!tableToken || !activeLookup || checkResult?.status !== 'ELIGIBLE') {
       return;
@@ -996,7 +1082,7 @@ export function DeskPage() {
 
   if (isLoadingContext) {
     return (
-      <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#F8FAFC] flex items-center justify-center p-4">
+      <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#F6F9F8] flex items-center justify-center p-4">
         <div
           role="status"
           aria-busy="true"
@@ -1012,8 +1098,8 @@ export function DeskPage() {
 
   if (!tableToken || !isSupabaseConfigured || !context?.valid) {
     return (
-      <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#F8FAFC] flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl bg-white border-2 border-slate-300 p-6 sm:p-8 shadow-sm text-center">
+      <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#F6F9F8] flex flex-col items-center justify-center p-4">
+        <div className="surface-elevated w-full max-w-md rounded-2xl p-6 sm:p-8 text-center">
           <div className="flex justify-center mb-6">
             <Logo />
           </div>
@@ -1041,9 +1127,9 @@ export function DeskPage() {
   const eventIsActive = context.event_status === 'active';
 
   return (
-    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#F8FAFC] text-slate-900 flex flex-col">
-      {/* Ultra-Clean Sticky Top Bar */}
-      <header className="sticky top-0 z-20 w-full bg-white border-b border-slate-200 shadow-sm">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#F6F9F8] text-slate-900 flex flex-col">
+      {/* Frosted-Glass Sticky Top Bar */}
+      <header className="sticky top-0 z-20 w-full backdrop-blur-md bg-white/80 border-b border-emerald-900/5">
         <div className="w-full max-w-xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <svg
@@ -1071,7 +1157,7 @@ export function DeskPage() {
             </span>
           </div>
 
-          <div className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+          <div className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-emerald-950/[0.04] border border-emerald-900/10 px-2.5 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
             {typeof context.remaining_stock === 'number' && (
               <>
                 <span className="text-slate-500">Stock</span>
@@ -1220,22 +1306,34 @@ export function DeskPage() {
             <motion.section
               key="handover-success"
               initial={{ opacity: 0, scale: 0.94, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+                y: 0,
+                boxShadow: [
+                  '0 0 0 0 rgba(22, 163, 74, 0.35), 0 16px 36px -10px rgba(15, 92, 77, 0.15)',
+                  '0 0 0 10px rgba(22, 163, 74, 0), 0 16px 36px -10px rgba(15, 92, 77, 0.15)',
+                  '0 0 0 0 rgba(22, 163, 74, 0), 0 16px 36px -10px rgba(15, 92, 77, 0.12)',
+                ],
+              }}
               exit={{ opacity: 0, scale: 0.96, y: -8, transition: { duration: 0.15 } }}
-              transition={SPRING_CARD_TRANSITION}
-              className="rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-4 sm:p-6 shadow-sm space-y-4"
+              transition={{
+                ...SPRING_CARD_TRANSITION,
+                boxShadow: { duration: 1.5, repeat: 1, ease: 'easeOut' },
+              }}
+              className="rounded-2xl bg-[#ECFDF5] border-2 border-[#16A34A] p-4 sm:p-6 space-y-4"
             >
               <div className="py-1 flex flex-col items-center text-center">
                 <AnimatedEmeraldCheckmark />
-                <p className="mt-3 text-lg font-bold text-[#14532D] tracking-tight">
-                  STUB TORN &amp; CONFIRMED
-                </p>
-                <p className="text-sm font-medium text-[#166534]">
-                  Handover Recorded
-                </p>
+                <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-600/10 border border-emerald-600/20 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-[#15803D]">
+                  Stub Torn &amp; Recorded
+                </span>
+                <h1 className="mt-1.5 text-2xl font-bold text-[#14532D] tracking-tight">
+                  Hand-Over Confirmed
+                </h1>
               </div>
 
-              <div className="rounded-xl bg-white border border-[#16A34A]/30 p-3.5 space-y-2">
+              <div className="surface-elevated rounded-xl p-3.5 sm:p-4 space-y-2.5">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-sm text-slate-600">Recipient</span>
                   <span className="text-xl font-bold text-slate-900 text-right truncate">
@@ -1263,8 +1361,8 @@ export function DeskPage() {
                   </div>
                 )}
                 {handoverSuccess.claimed_at && (
-                  <div className="flex items-baseline justify-between gap-2 text-xs pt-1.5 border-t border-slate-100">
-                    <span className="text-slate-500">Time</span>
+                  <div className="flex items-baseline justify-between gap-2 text-xs pt-2 border-t border-slate-100">
+                    <span className="text-slate-500">Confirmed at</span>
                     <span className="font-mono text-slate-700">
                       {formatClaimTimestamp(handoverSuccess.claimed_at)}
                     </span>
@@ -1277,7 +1375,7 @@ export function DeskPage() {
                 onClick={handleResetToScanner}
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.97 }}
-                className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors"
+                className="btn-tactile w-full min-h-12 h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors shadow-sm"
               >
                 <QrCode className="w-5 h-5" />
                 Scan Next Coupon
@@ -1435,31 +1533,33 @@ export function DeskPage() {
                   initial={{ opacity: 0, scale: 0.97, x: 0 }}
                   animate={{ opacity: 1, scale: 1, x: [0, -8, 8, -5, 5, 0] }}
                   transition={SHAKE_CARD_TRANSITION}
-                  className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4"
+                  className="rounded-2xl bg-gradient-to-b from-amber-50 to-red-50 border-2 border-[#DC2626] p-4 sm:p-6 shadow-md space-y-4"
                 >
                   <div className="flex items-start gap-3">
-                    <XCircle className="w-10 h-10 text-[#DC2626] shrink-0" />
+                    <div className="w-11 h-11 rounded-full bg-red-100 border border-[#DC2626]/30 flex items-center justify-center shrink-0">
+                      <XCircle className="w-7 h-7 text-[#DC2626]" />
+                    </div>
                     <div className="min-w-0 space-y-1.5">
                       <StatusBadge variant="danger" pulse label="Duplicate / Already Claimed" />
                       <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
-                        REJECTED — ALREADY CLAIMED
+                        Already Claimed
                       </h1>
                       <p className="text-sm sm:text-base text-[#7F1D1D]">
-                        Do not hand over a package. This coupon has already been used.
+                        Do not hand over a package. This coupon has already been redeemed.
                       </p>
                     </div>
                   </div>
 
-                  <div className="rounded-xl bg-white border border-[#DC2626]/30 p-3.5 space-y-2 text-sm">
+                  <div className="rounded-xl bg-white border border-[#DC2626]/30 p-3.5 space-y-2.5 text-sm shadow-sm">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-slate-600">Claimed At</span>
                       <span className="font-mono font-bold text-slate-900 text-right">
                         {formatClaimTimestamp(checkResult.claimed_at)}
                       </span>
                     </div>
-                    <div className="flex items-baseline justify-between gap-2">
+                    <div className="flex items-baseline justify-between gap-2 pt-2 border-t border-slate-100">
                       <span className="text-slate-600">Claimed Table</span>
-                      <span className="font-bold text-slate-900 text-right">
+                      <span className="font-bold text-[#991B1B] text-right">
                         {checkResult.claimed_table_name ?? 'Unknown table'}
                       </span>
                     </div>
@@ -1470,7 +1570,7 @@ export function DeskPage() {
                     onClick={handleResetToScanner}
                     whileHover={{ y: -1 }}
                     whileTap={{ scale: 0.97 }}
-                    className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                    className="btn-tactile w-full min-h-12 h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                   >
                     Scan Next Coupon
                   </motion.button>
@@ -1660,7 +1760,7 @@ export function DeskPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }}
               transition={{ duration: 0.2 }}
-              className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-5 shadow-sm space-y-3.5"
+              className="surface-elevated rounded-2xl p-3.5 sm:p-5 space-y-3.5"
             >
               {/* Compact Handed Over Summary Progress */}
               <AnimatedProgressBar
@@ -1674,7 +1774,7 @@ export function DeskPage() {
               <div
                 role="tablist"
                 aria-label="Coupon lookup mode"
-                className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
+                className="grid grid-cols-2 gap-1 rounded-xl bg-emerald-950/[0.04] border border-emerald-900/5 p-1"
               >
                 <button
                   type="button"
@@ -1704,6 +1804,10 @@ export function DeskPage() {
                     setIsScannerOpen(false);
                     setScannerError(null);
                     setLookupError(null);
+                    window.requestAnimationFrame(() => {
+                      const firstEmpty = Math.min(5, manualCode.length);
+                      codeInputRefs.current[firstEmpty]?.focus();
+                    });
                   }}
                   className={`btn-tactile min-h-11 rounded-lg px-3 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                     scanMode === 'code'
@@ -1726,7 +1830,7 @@ export function DeskPage() {
                     className="space-y-3"
                   >
                     {/* Compact Responsive Square Viewfinder */}
-                    <div className="w-full max-w-[220px] aspect-square mx-auto rounded-xl overflow-hidden border-2 border-[#0F766E] bg-slate-950 relative flex items-center justify-center">
+                    <div className="w-full max-w-[230px] aspect-square mx-auto rounded-2xl overflow-hidden border-2 border-[#0F766E]/80 bg-slate-950 relative flex items-center justify-center shadow-inner">
                       {isScannerOpen ? (
                         <>
                           <div
@@ -1779,7 +1883,7 @@ export function DeskPage() {
                         type="text"
                         value={manualCode}
                         onChange={(e) => {
-                          setManualCode(e.target.value.toUpperCase().replace(/\s+/g, ''));
+                          setManualCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6));
                           setLookupError(null);
                         }}
                         maxLength={6}
@@ -1788,14 +1892,14 @@ export function DeskPage() {
                         spellCheck={false}
                         placeholder="6-CHAR CODE"
                         aria-label="6-character coupon code"
-                        className="flex-1 min-w-0 h-12 rounded-xl border border-slate-300 bg-white px-3 font-mono text-lg font-bold uppercase tracking-widest text-center text-slate-900 placeholder:text-slate-400 placeholder:text-xs placeholder:tracking-wider focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                        className="flex-1 min-w-0 min-h-12 h-12 rounded-xl border border-emerald-900/15 bg-white px-3 font-mono text-lg font-bold uppercase tracking-widest text-center text-slate-900 placeholder:text-slate-400 placeholder:text-xs placeholder:tracking-wider focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
                       />
                       <motion.button
                         type="submit"
                         disabled={isChecking || manualCode.trim().length === 0}
                         whileHover={{ y: -1 }}
                         whileTap={{ scale: 0.97 }}
-                        className="btn-tactile h-12 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-semibold text-sm px-4 flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+                        className="btn-tactile min-h-12 h-12 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-semibold text-sm px-4 flex items-center justify-center gap-1.5 shrink-0 transition-colors"
                       >
                         {isChecking ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
@@ -1813,39 +1917,66 @@ export function DeskPage() {
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -10 }}
                     transition={{ duration: 0.16 }}
-                    className="space-y-3 pt-1"
+                    className="space-y-3.5 pt-1"
                   >
-                    <input
-                      id="manual-code-input"
-                      type="text"
-                      value={manualCode}
-                      onChange={(e) => {
-                        setManualCode(e.target.value.toUpperCase().replace(/\s+/g, ''));
-                        setLookupError(null);
-                      }}
-                      maxLength={6}
-                      autoCapitalize="characters"
-                      autoComplete="off"
-                      spellCheck={false}
-                      autoFocus
-                      placeholder="A7K9M2"
-                      aria-label="6-character coupon code"
-                      className="w-full h-14 rounded-xl border-2 border-slate-300 bg-white px-4 text-2xl font-mono font-bold uppercase tracking-widest text-center text-slate-900 placeholder:text-slate-300 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
-                    />
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-medium text-slate-500 px-0.5">
+                        <span>Enter 6-character coupon code</span>
+                        <span className="font-mono">{manualCode.length}/6</span>
+                      </div>
+                      <div
+                        role="group"
+                        aria-label="6-character coupon code"
+                        className="grid grid-cols-6 gap-1.5 sm:gap-2.5"
+                      >
+                        {codeBoxes.map((char, index) => (
+                          <motion.div
+                            key={index}
+                            animate={char ? { scale: [1, 1.07, 1] } : { scale: 1 }}
+                            transition={{ duration: 0.16, ease: 'easeOut' }}
+                          >
+                            <input
+                              ref={(el) => {
+                                codeInputRefs.current[index] = el;
+                              }}
+                              id={index === 0 ? 'manual-code-input' : `manual-code-box-${index}`}
+                              type="text"
+                              inputMode="text"
+                              value={char}
+                              onChange={(e) => handleCodeBoxChange(index, e.target.value)}
+                              onKeyDown={(e) => handleCodeBoxKeyDown(index, e)}
+                              onPaste={(e) => handleCodeBoxPaste(index, e)}
+                              onFocus={(e) => e.target.select()}
+                              maxLength={6}
+                              autoCapitalize="characters"
+                              autoComplete="off"
+                              spellCheck={false}
+                              aria-label={`Code character ${index + 1} of 6`}
+                              className={`w-full min-h-12 h-14 rounded-xl border-2 font-mono text-xl sm:text-2xl font-bold uppercase text-center transition-colors focus:outline-none focus:ring-2 focus:ring-[#0F766E]/25 ${
+                                char
+                                  ? 'border-[#0F766E] bg-emerald-50/50 text-slate-900'
+                                  : 'border-slate-300 bg-white text-slate-900 focus:border-[#0F766E]'
+                              }`}
+                            />
+                          </motion.div>
+                        ))}
+                      </div>
+                    </div>
+
                     <motion.button
                       type="submit"
                       disabled={isChecking || manualCode.trim().length === 0}
                       whileHover={{ y: -1 }}
                       whileTap={{ scale: 0.97 }}
-                      className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors"
+                      className="btn-tactile w-full min-h-12 h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors shadow-sm"
                     >
                       {isChecking ? (
                         <>
                           <Loader2 className="w-5 h-5 animate-spin" />
-                          Checking...
+                          Verifying...
                         </>
                       ) : (
-                        'Check Code'
+                        'Verify Code'
                       )}
                     </motion.button>
                   </motion.form>
@@ -1901,7 +2032,7 @@ export function DeskPage() {
         </AnimatePresence>
 
         {/* Offline Snapshot & Offline Mode Controls */}
-        <section className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3">
+        <section className="surface-elevated rounded-2xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <CloudOff className="w-5 h-5 text-[#0F766E]" />

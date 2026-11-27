@@ -302,8 +302,8 @@ export function AdminEventsPage() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] text-slate-900">
-      <header className="border-b border-slate-200/80 bg-white">
+    <div className="min-h-screen overflow-x-hidden bg-[#F6F9F8] text-slate-900">
+      <header className="sticky top-0 z-30 border-b border-emerald-900/5 bg-white/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6">
           <Link
             to="/admin/events"
@@ -315,7 +315,7 @@ export function AdminEventsPage() {
 
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
             {userEmail && (
-              <span className="max-w-full truncate rounded-xl border border-slate-200/80 bg-[#F8FAFC] px-3 py-2 text-sm font-medium text-slate-700 sm:px-4 sm:text-base">
+              <span className="surface-soft max-w-full truncate rounded-xl px-3 py-2 text-sm font-medium text-slate-700 sm:px-4 sm:text-base">
                 {userEmail}
               </span>
             )}
@@ -323,7 +323,7 @@ export function AdminEventsPage() {
               type="button"
               onClick={handleSignOut}
               disabled={signingOut}
-              className="btn-tactile inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 text-sm font-bold text-slate-800 shadow-sm transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:px-5 sm:text-base"
+              className="btn-tactile surface-soft inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-slate-800 transition-colors hover:bg-emerald-950/[0.03] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[56px] sm:px-5 sm:text-base"
             >
               {signingOut ? (
                 <>
@@ -360,7 +360,7 @@ export function AdminEventsPage() {
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-[-0.03em] text-slate-900 sm:text-3xl">
               My Events
             </h1>
             <p className="mt-1.5 text-base text-slate-600">
@@ -372,7 +372,7 @@ export function AdminEventsPage() {
             type="button"
             whileTap={{ scale: 0.97 }}
             onClick={openCreateModal}
-            className="btn-tactile inline-flex min-h-[56px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#115E59] sm:w-auto"
+            className="btn-tactile inline-flex min-h-[56px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0F5C4D] to-[#157F6B] px-6 text-base font-bold text-white shadow-sm transition-all hover:from-[#0C4D40] hover:to-[#116958] sm:w-auto"
           >
             <span>+ Create New Event</span>
           </motion.button>
@@ -408,11 +408,11 @@ export function AdminEventsPage() {
               </div>
             </div>
           ) : events.length === 0 ? (
-            <div className="animate-card-enter rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm sm:p-12">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200/80 bg-[#F8FAFC] text-[#0F766E]">
+            <div className="animate-card-enter surface-elevated rounded-2xl p-8 text-center sm:p-12">
+              <div className="surface-soft mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-[#0F5C4D]">
                 <Calendar className="h-7 w-7" aria-hidden="true" />
               </div>
-              <h2 className="mt-5 text-xl font-bold text-slate-900">
+              <h2 className="mt-5 text-xl font-bold tracking-[-0.03em] text-slate-900">
                 No events created yet
               </h2>
               <p className="mx-auto mt-2 max-w-md text-base text-slate-600">
@@ -422,7 +422,7 @@ export function AdminEventsPage() {
                 type="button"
                 whileTap={{ scale: 0.97 }}
                 onClick={openCreateModal}
-                className="btn-tactile mt-6 inline-flex min-h-[56px] w-full items-center justify-center rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59] sm:w-auto"
+                className="btn-tactile mt-6 inline-flex min-h-[56px] w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#0F5C4D] to-[#157F6B] px-6 text-base font-bold text-white shadow-sm transition-all hover:from-[#0C4D40] hover:to-[#116958] sm:w-auto"
               >
                 + Create New Event
               </motion.button>
@@ -440,7 +440,7 @@ export function AdminEventsPage() {
                     ? 'bg-[#DC2626]'
                     : stockRatio <= 0.2
                       ? 'bg-[#D97706]'
-                      : 'bg-[#0F766E]';
+                      : 'bg-[#0F5C4D]';
 
                 return (
                   <motion.article
@@ -448,11 +448,11 @@ export function AdminEventsPage() {
                     whileHover={{ y: -3 }}
                     transition={{ type: 'spring', stiffness: 360, damping: 24 }}
                     onClick={() => navigate(`/admin/events/${eventItem.id}`)}
-                    className="animate-card-enter flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-colors hover:border-[#0F766E] sm:p-6"
+                    className="animate-card-enter surface-elevated flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl p-5 transition-colors hover:border-[#0F5C4D]/35 sm:p-6"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-start justify-between gap-3">
-                        <h2 className="min-w-0 break-words text-xl font-bold text-slate-900">
+                        <h2 className="min-w-0 break-words text-xl font-bold tracking-[-0.03em] text-slate-900">
                           {eventItem.name}
                         </h2>
                         <StatusBadge
@@ -465,7 +465,7 @@ export function AdminEventsPage() {
                       <div className="mt-4 space-y-2.5 text-base text-slate-700">
                         <div className="flex items-center gap-2.5">
                           <Calendar
-                            className="h-5 w-5 shrink-0 text-[#0F766E]"
+                            className="h-5 w-5 shrink-0 text-[#0F5C4D]"
                             aria-hidden="true"
                           />
                           <span>{formatEventDate(eventItem.event_date)}</span>
@@ -473,7 +473,7 @@ export function AdminEventsPage() {
 
                         <div className="flex items-center gap-2.5">
                           <Package
-                            className="h-5 w-5 shrink-0 text-[#0F766E]"
+                            className="h-5 w-5 shrink-0 text-[#0F5C4D]"
                             aria-hidden="true"
                           />
                           <span>{eventItem.package_type}</span>
@@ -482,7 +482,7 @@ export function AdminEventsPage() {
                         <div className="pt-1 space-y-2">
                           <div className="flex items-center justify-between gap-2 text-sm font-medium text-slate-700">
                             <span>Remaining Stock</span>
-                            <span className="font-mono font-bold text-[#0F766E]">
+                            <span className="font-mono font-bold text-[#0F5C4D]">
                               <AnimatedNumber value={eventItem.remaining_stock} /> / {eventItem.initial_stock}
                             </span>
                           </div>
@@ -494,8 +494,8 @@ export function AdminEventsPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3 pt-1">
-                          <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 py-1.5 text-base font-medium text-slate-800">
-                            <Users className="h-4 w-4 text-slate-600" aria-hidden="true" />
+                          <span className="surface-soft inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-base font-medium text-slate-800">
+                            <Users className="h-4 w-4 text-[#0F5C4D]" aria-hidden="true" />
                             <span className="font-mono font-bold">
                               {eventItem.table_count}
                             </span>
@@ -507,7 +507,7 @@ export function AdminEventsPage() {
                       </div>
                     </div>
 
-                    <div className="mt-6 border-t border-slate-200 pt-4">
+                    <div className="mt-6 border-t border-emerald-900/10 pt-4">
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.97 }}
@@ -515,7 +515,7 @@ export function AdminEventsPage() {
                           e.stopPropagation();
                           navigate(`/admin/events/${eventItem.id}`);
                         }}
-                        className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 text-base font-bold text-white transition-colors hover:bg-[#115E59]"
+                        className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0F5C4D] to-[#157F6B] px-5 text-base font-bold text-white shadow-sm transition-all hover:from-[#0C4D40] hover:to-[#116958]"
                       >
                         <span>Open Workspace</span>
                         <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -548,13 +548,13 @@ export function AdminEventsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-              className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xl sm:p-8"
+              className="surface-elevated max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl p-5 sm:p-8"
             >
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h2
                   id="create-event-title"
-                  className="text-2xl font-bold text-slate-900"
+                  className="text-2xl font-bold tracking-[-0.03em] text-slate-900"
                 >
                   Create New Event
                 </h2>
@@ -714,7 +714,7 @@ export function AdminEventsPage() {
                   type="submit"
                   whileTap={{ scale: 0.97 }}
                   disabled={creating}
-                  className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                  className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0F5C4D] to-[#157F6B] px-6 text-base font-bold text-white shadow-sm transition-all hover:from-[#0C4D40] hover:to-[#116958] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   {creating ? (
                     <>

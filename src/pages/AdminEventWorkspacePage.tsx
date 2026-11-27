@@ -6,12 +6,19 @@ import {
   AlertTriangle,
   ArrowLeft,
   Calendar,
+  CheckCircle2,
   Package,
   RefreshCw,
+  Ticket as TicketIcon,
   Users,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
-import { SkeletonList, StatusBadge } from '../components/ui/MotionPrimitives';
+import {
+  AnimatedNumber,
+  AnimatedProgressBar,
+  SkeletonList,
+  StatusBadge,
+} from '../components/ui/MotionPrimitives';
 import { AuditLogsTab } from '../components/admin/AuditLogsTab';
 import { CouponsTab } from '../components/admin/CouponsTab';
 import { IncidentsTab } from '../components/admin/IncidentsTab';
@@ -295,9 +302,21 @@ export function AdminEventWorkspacePage() {
 
   const statusBadge = event ? getStatusBadge(event.status) : null;
 
+  const issuedPassesCount = tickets.filter((t) => t.status !== 'revoked').length;
+  const claimedCount = handovers.length;
+  const totalQuota = event?.initial_stock ?? 0;
+  const remainingStock = event?.remaining_stock ?? 0;
+  const remainingRatio = totalQuota > 0 ? remainingStock / totalQuota : 0;
+  const remainingBarColor =
+    remainingStock === 0
+      ? 'bg-[#DC2626]'
+      : remainingRatio <= 0.2
+        ? 'bg-[#D97706]'
+        : 'bg-[#0F5C4D]';
+
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] font-sans text-base text-slate-900">
-      <header className="border-b border-slate-300 bg-white print:hidden">
+    <div className="min-h-screen overflow-x-hidden bg-[#F6F9F8] font-sans text-base text-slate-900">
+      <header className="sticky top-0 z-30 border-b border-emerald-900/5 bg-white/80 backdrop-blur-md print:hidden">
         <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
             <div className="flex flex-wrap items-center gap-2 sm:gap-4">
@@ -311,7 +330,7 @@ export function AdminEventWorkspacePage() {
 
               <Link
                 to="/admin/events"
-                className="btn-tactile inline-flex min-h-11 sm:min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-bold text-slate-800 transition-colors hover:bg-slate-50"
+                className="btn-tactile surface-soft inline-flex min-h-11 sm:min-h-[52px] items-center justify-center gap-2 rounded-xl px-4 text-base font-bold text-slate-800 transition-colors hover:bg-emerald-950/[0.03]"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                 <span>My Events</span>
@@ -324,7 +343,7 @@ export function AdminEventWorkspacePage() {
                   type="button"
                   onClick={() => void refreshData()}
                   disabled={refreshing}
-                  className="btn-tactile inline-flex min-h-11 sm:min-h-[56px] min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn-tactile surface-soft inline-flex min-h-11 sm:min-h-[52px] min-w-0 items-center justify-center gap-2 rounded-xl px-4 text-base font-semibold text-slate-700 transition-colors hover:bg-emerald-950/[0.03] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`h-5 w-5 ${refreshing ? 'animate-spin' : ''}`}
@@ -336,7 +355,7 @@ export function AdminEventWorkspacePage() {
                 <div
                   role="group"
                   aria-label="Event status"
-                  className="inline-flex min-w-0 rounded-xl border border-slate-300 bg-[#F8FAFC] p-1"
+                  className="surface-soft inline-flex min-w-0 rounded-xl p-1"
                 >
                   {TOGGLEABLE_STATUSES.map((option) => {
                     const isSelected = event.status === option.value;
@@ -347,10 +366,10 @@ export function AdminEventWorkspacePage() {
                         onClick={() => void handleStatusChange(option.value)}
                         disabled={updatingStatus}
                         aria-pressed={isSelected}
-                        className={`btn-tactile min-h-11 sm:min-h-[48px] rounded-lg px-3 sm:px-4 text-base font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                        className={`btn-tactile min-h-11 sm:min-h-[44px] rounded-lg px-3 sm:px-4 text-base font-bold transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
                           isSelected
-                            ? 'bg-[#0F766E] text-white hover:bg-[#115E59]'
-                            : 'text-slate-700 hover:bg-white'
+                            ? 'bg-gradient-to-r from-[#0F5C4D] to-[#157F6B] text-white shadow-sm hover:from-[#0C4D40] hover:to-[#116958]'
+                            : 'text-slate-700 hover:bg-emerald-950/[0.04]'
                         }`}
                       >
                         {option.label}
@@ -363,10 +382,10 @@ export function AdminEventWorkspacePage() {
           </div>
 
           {event && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-t border-slate-200 pt-4">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-t border-emerald-900/10 pt-4">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                  <h1 className="text-2xl font-bold tracking-[-0.03em] text-slate-900 sm:text-3xl">
                     {event.name}
                   </h1>
                   {statusBadge && (
@@ -383,17 +402,17 @@ export function AdminEventWorkspacePage() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-base text-slate-700">
-                <span className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-[#F8FAFC] px-4 py-2.5 font-semibold">
-                  <Package className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
+              <div className="flex flex-wrap items-center gap-2.5 text-sm sm:text-base text-slate-700">
+                <span className="surface-soft inline-flex items-center gap-2 rounded-xl px-3.5 py-2 font-semibold">
+                  <Package className="h-5 w-5 text-[#0F5C4D]" aria-hidden="true" />
                   <span>{event.package_type}</span>
                 </span>
-                <span className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-[#F8FAFC] px-4 py-2.5 font-semibold">
-                  <Calendar className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
+                <span className="surface-soft inline-flex items-center gap-2 rounded-xl px-3.5 py-2 font-semibold">
+                  <Calendar className="h-5 w-5 text-[#0F5C4D]" aria-hidden="true" />
                   <span>{formatEventDate(event.event_date)}</span>
                 </span>
-                <span className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-[#F8FAFC] px-4 py-2.5 font-semibold">
-                  <Users className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
+                <span className="surface-soft inline-flex items-center gap-2 rounded-xl px-3.5 py-2 font-semibold">
+                  <Users className="h-5 w-5 text-[#0F5C4D]" aria-hidden="true" />
                   <span>{recipients.length} families</span>
                 </span>
               </div>
@@ -438,7 +457,7 @@ export function AdminEventWorkspacePage() {
                 <div className="mt-5 flex flex-wrap gap-3">
                   <Link
                     to="/admin/events"
-                    className="btn-tactile inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59]"
+                    className="btn-tactile inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0F5C4D] to-[#157F6B] px-6 text-base font-bold text-white shadow-sm transition-all hover:from-[#0C4D40] hover:to-[#116958]"
                   >
                     <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                     <span>Back to My Events</span>
@@ -446,7 +465,7 @@ export function AdminEventWorkspacePage() {
                   <button
                     type="button"
                     onClick={() => void fetchWorkspaceData(true)}
-                    className="btn-tactile inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-base font-bold text-slate-900 transition-colors hover:bg-slate-50"
+                    className="btn-tactile surface-soft inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-slate-900 transition-colors hover:bg-emerald-950/[0.03]"
                   >
                     <RefreshCw className="h-5 w-5" aria-hidden="true" />
                     <span>Try Again</span>
@@ -457,11 +476,88 @@ export function AdminEventWorkspacePage() {
           </div>
         ) : (
           <>
+            <section
+              aria-label="Event distribution summary"
+              className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 print:hidden"
+            >
+              <div className="surface-elevated min-w-0 rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Total Quota
+                  </span>
+                  <Package className="h-4 w-4 shrink-0 text-[#0F5C4D]" aria-hidden="true" />
+                </div>
+                <p className="mt-2 font-mono text-2xl font-bold tracking-[-0.03em] text-slate-900 sm:text-3xl">
+                  <AnimatedNumber value={totalQuota} />
+                </p>
+                <AnimatedProgressBar
+                  value={totalQuota}
+                  max={Math.max(totalQuota, 1)}
+                  colorClass="bg-[#0F5C4D]"
+                  className="mt-3"
+                />
+              </div>
+
+              <div className="surface-elevated min-w-0 rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Issued Passes
+                  </span>
+                  <TicketIcon className="h-4 w-4 shrink-0 text-[#157F6B]" aria-hidden="true" />
+                </div>
+                <p className="mt-2 font-mono text-2xl font-bold tracking-[-0.03em] text-slate-900 sm:text-3xl">
+                  <AnimatedNumber value={issuedPassesCount} />
+                </p>
+                <AnimatedProgressBar
+                  value={issuedPassesCount}
+                  max={Math.max(totalQuota, issuedPassesCount, 1)}
+                  colorClass="bg-[#157F6B]"
+                  className="mt-3"
+                />
+              </div>
+
+              <div className="surface-elevated min-w-0 rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Claimed
+                  </span>
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                </div>
+                <p className="mt-2 font-mono text-2xl font-bold tracking-[-0.03em] text-slate-900 sm:text-3xl">
+                  <AnimatedNumber value={claimedCount} />
+                </p>
+                <AnimatedProgressBar
+                  value={claimedCount}
+                  max={Math.max(issuedPassesCount, totalQuota, 1)}
+                  colorClass="bg-emerald-600"
+                  className="mt-3"
+                />
+              </div>
+
+              <div className="surface-elevated min-w-0 rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Remaining Stock
+                  </span>
+                  <Package className="h-4 w-4 shrink-0 text-[#0F5C4D]" aria-hidden="true" />
+                </div>
+                <p className="mt-2 font-mono text-2xl font-bold tracking-[-0.03em] text-slate-900 sm:text-3xl">
+                  <AnimatedNumber value={remainingStock} />
+                </p>
+                <AnimatedProgressBar
+                  value={remainingStock}
+                  max={Math.max(totalQuota, 1)}
+                  colorClass={remainingBarColor}
+                  className="mt-3"
+                />
+              </div>
+            </section>
+
             <nav aria-label="Event setup steps" className="mb-6 print:hidden">
               <div
                 role="tablist"
                 aria-label="Event workspace steps"
-                className="flex overflow-x-auto no-scrollbar gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-2 pb-1 shadow-sm sm:flex-wrap sm:gap-2 sm:pb-2"
+                className="surface-elevated flex overflow-x-auto no-scrollbar gap-1.5 rounded-2xl p-2 pb-1 sm:flex-wrap sm:gap-2 sm:pb-2"
               >
                 {WORKSPACE_TABS.map((tab) => {
                   const isActive = tab.id === activeTab;
@@ -474,13 +570,20 @@ export function AdminEventWorkspacePage() {
                       aria-selected={isActive}
                       aria-controls={`panel-${tab.id}`}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`btn-tactile inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-4 py-2 text-base font-bold transition-colors sm:min-h-[56px] ${
+                      className={`btn-tactile relative inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-4 py-2 text-base font-bold transition-colors sm:min-h-[52px] ${
                         isActive
-                          ? 'bg-[#0F766E] text-white hover:bg-[#115E59]'
-                          : 'border border-transparent bg-white text-slate-700 hover:border-slate-300 hover:bg-[#F8FAFC]'
+                          ? 'text-white'
+                          : 'text-slate-700 hover:bg-emerald-950/[0.04]'
                       }`}
                     >
-                      {tab.label}
+                      {isActive && (
+                        <motion.span
+                          layoutId="activeAdminTab"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#0F5C4D] to-[#157F6B] shadow-sm"
+                        />
+                      )}
+                      <span className="relative z-10">{tab.label}</span>
                     </button>
                   );
                 })}
