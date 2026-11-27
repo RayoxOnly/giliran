@@ -182,7 +182,7 @@ export const StockTab: React.FC<StockTabProps> = ({
             </p>
           </div>
 
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+          <div className="flex w-full flex-col gap-2 print:hidden sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <div className="flex w-full min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-[#F8FAFC] px-4 py-3 text-sm text-slate-700 sm:w-auto sm:justify-start">
               <Clock className="h-4 w-4 text-slate-500" aria-hidden="true" />
               <span>Last updated:</span>
@@ -197,7 +197,7 @@ export const StockTab: React.FC<StockTabProps> = ({
               className="btn-tactile inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-base font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               <RefreshCw
-                className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`}
+                className={`h-5 w-5 print:animate-none ${isRefreshing ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
               {isRefreshing ? 'Refreshing...' : 'Refresh Now'}
@@ -268,7 +268,7 @@ export const StockTab: React.FC<StockTabProps> = ({
           )}
         </div>
 
-        <div className="mt-6">
+        <div className="mt-6 print:hidden">
           <AnimatedProgressBar
             value={totalHandovers}
             max={initialStock}
@@ -308,13 +308,13 @@ export const StockTab: React.FC<StockTabProps> = ({
                       {row.name}
                     </td>
                     <td className="px-4 py-3 font-mono text-slate-800">
-                      {row.totalFamilies}
+                      <AnimatedNumber value={row.totalFamilies} />
                     </td>
                     <td className="px-4 py-3 font-mono font-semibold text-[#166534]">
-                      {row.claimedCount}
+                      <AnimatedNumber value={row.claimedCount} />
                     </td>
                     <td className="px-4 py-3 font-mono text-slate-800">
-                      {row.activeCount}
+                      <AnimatedNumber value={row.activeCount} />
                     </td>
                   </tr>
                 ))}

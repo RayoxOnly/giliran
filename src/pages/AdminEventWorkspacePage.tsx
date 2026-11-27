@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   AlertTriangle,
@@ -492,73 +493,81 @@ export function AdminEventWorkspacePage() {
               id={`panel-${activeTab}`}
               aria-labelledby={`tab-${activeTab}`}
             >
-              <div key={activeTab} className="animate-page-enter">
-              {activeTab === 'recipients' && (
-                <RecipientsTab
-                  event={event}
-                  groups={groups}
-                  recipients={recipients}
-                  onRefresh={refreshData}
-                />
-              )}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeTab}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  {activeTab === 'recipients' && (
+                    <RecipientsTab
+                      event={event}
+                      groups={groups}
+                      recipients={recipients}
+                      onRefresh={refreshData}
+                    />
+                  )}
 
-              {activeTab === 'waves' && (
-                <WavesTab
-                  event={event}
-                  groups={groups}
-                  serviceTables={serviceTables}
-                  onRefresh={refreshData}
-                />
-              )}
+                  {activeTab === 'waves' && (
+                    <WavesTab
+                      event={event}
+                      groups={groups}
+                      serviceTables={serviceTables}
+                      onRefresh={refreshData}
+                    />
+                  )}
 
-              {activeTab === 'coupons' && (
-                <CouponsTab
-                  event={event}
-                  groups={groups}
-                  serviceTables={serviceTables}
-                  recipients={recipients}
-                  tickets={tickets}
-                  onRefresh={refreshData}
-                />
-              )}
+                  {activeTab === 'coupons' && (
+                    <CouponsTab
+                      event={event}
+                      groups={groups}
+                      serviceTables={serviceTables}
+                      recipients={recipients}
+                      tickets={tickets}
+                      onRefresh={refreshData}
+                    />
+                  )}
 
-              {activeTab === 'stock' && (
-                <StockTab
-                  event={event}
-                  groups={groups}
-                  recipients={recipients}
-                  tickets={tickets}
-                  handovers={handovers}
-                  onRefresh={refreshData}
-                />
-              )}
+                  {activeTab === 'stock' && (
+                    <StockTab
+                      event={event}
+                      groups={groups}
+                      recipients={recipients}
+                      tickets={tickets}
+                      handovers={handovers}
+                      onRefresh={refreshData}
+                    />
+                  )}
 
-              {activeTab === 'incidents' && (
-                <IncidentsTab
-                  event={event}
-                  tickets={tickets}
-                  recipients={recipients}
-                  incidents={incidents}
-                  onRefresh={refreshData}
-                />
-              )}
+                  {activeTab === 'incidents' && (
+                    <IncidentsTab
+                      event={event}
+                      tickets={tickets}
+                      recipients={recipients}
+                      incidents={incidents}
+                      onRefresh={refreshData}
+                    />
+                  )}
 
-              {activeTab === 'audit' && (
-                <AuditLogsTab auditLogs={auditLogs} serviceTables={serviceTables} />
-              )}
+                  {activeTab === 'audit' && (
+                    <AuditLogsTab auditLogs={auditLogs} serviceTables={serviceTables} />
+                  )}
 
-              {activeTab === 'reconcile' && (
-                <ReconcileTab
-                  event={event}
-                  serviceTables={serviceTables}
-                  tickets={tickets}
-                  handovers={handovers}
-                  incidents={incidents}
-                  auditLogs={auditLogs}
-                  onRefresh={refreshData}
-                />
-              )}
-              </div>
+                  {activeTab === 'reconcile' && (
+                    <ReconcileTab
+                      event={event}
+                      serviceTables={serviceTables}
+                      tickets={tickets}
+                      handovers={handovers}
+                      incidents={incidents}
+                      auditLogs={auditLogs}
+                      onRefresh={refreshData}
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
             </div>
           </>
         )}

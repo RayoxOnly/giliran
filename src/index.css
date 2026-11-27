@@ -57,6 +57,10 @@
     animation: giliran-shimmer 1.4s ease-in-out infinite;
   }
 
+  .animate-scan-beam {
+    animation: giliran-scan-beam 2.2s ease-in-out infinite;
+  }
+
   .btn-tactile {
     transition-property: transform, color, background-color, border-color, box-shadow;
     transition-duration: 150ms;
@@ -130,6 +134,16 @@
   }
 }
 
+@keyframes giliran-scan-beam {
+  0%,
+  100% {
+    transform: translateY(0%);
+  }
+  50% {
+    transform: translateY(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -145,7 +159,8 @@
   .animate-pop-in,
   .animate-check-pop,
   .animate-pulse-ring,
-  .skeleton-shimmer {
+  .skeleton-shimmer,
+  .animate-scan-beam {
     animation: none !important;
   }
 
@@ -174,7 +189,15 @@
   }
 
   header,
-  nav {
+  nav,
+  .no-print-motion {
     display: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

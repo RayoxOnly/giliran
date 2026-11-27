@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Html5Qrcode } from 'html5-qrcode';
 import {
   AlertTriangle,
@@ -25,7 +26,6 @@ import {
   AnimatedProgressBar,
   SkeletonCard,
   StatusBadge,
-  SuccessCheckmark,
 } from '../components/ui/MotionPrimitives';
 import {
   clearOfflineTableData,
@@ -180,6 +180,112 @@ function formatClaimTimestamp(value: string | null | undefined): string {
     minute: '2-digit',
     second: '2-digit',
   });
+}
+
+const SPRING_CARD_TRANSITION = {
+  type: 'spring' as const,
+  stiffness: 360,
+  damping: 25,
+};
+
+const SHAKE_CARD_TRANSITION = {
+  x: { duration: 0.4, ease: 'easeInOut' as const },
+  opacity: { duration: 0.2 },
+  scale: { duration: 0.2 },
+};
+
+function AnimatedEmeraldCheckmark({ size = 'md' }: { size?: 'sm' | 'md' }) {
+  const dimensions = size === 'sm' ? 'h-11 w-11' : 'h-16 w-16';
+  const svgSize = size === 'sm' ? 'h-6 w-6' : 'h-9 w-9';
+
+  return (
+    <div className={`relative flex ${dimensions} shrink-0 items-center justify-center`}>
+      <motion.span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-full bg-emerald-400/40"
+        initial={{ scale: 0.75, opacity: 0.75 }}
+        animate={{ scale: 1.55, opacity: 0 }}
+        transition={{ duration: 1.25, repeat: Infinity, ease: 'easeOut' }}
+      />
+      <motion.span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-full bg-emerald-500/25"
+        initial={{ scale: 0.8, opacity: 0.8 }}
+        animate={{ scale: 1.3, opacity: 0 }}
+        transition={{ duration: 0.75, ease: 'easeOut' }}
+      />
+      <motion.div
+        initial={{ scale: 0.75, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+        className={`relative flex ${dimensions} items-center justify-center rounded-full bg-[#16A34A] text-white shadow-sm`}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.75}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={svgSize}
+          aria-hidden="true"
+        >
+          <motion.path
+            d="M5 13l4 4L19 7"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: 0.42, ease: 'easeOut', delay: 0.08 }}
+          />
+        </svg>
+      </motion.div>
+    </div>
+  );
+}
+
+function QRScanOverlay() {
+  const cornerPulse = {
+    opacity: [0.6, 1, 0.6],
+    scale: [1, 1.03, 1],
+  };
+  const cornerTransition = {
+    duration: 1.8,
+    repeat: Infinity,
+    ease: 'easeInOut' as const,
+  };
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-10 p-3"
+    >
+      <motion.span
+        animate={cornerPulse}
+        transition={cornerTransition}
+        className="absolute left-3 top-3 h-6 w-6 rounded-tl-lg border-l-[3px] border-t-[3px] border-emerald-400"
+      />
+      <motion.span
+        animate={cornerPulse}
+        transition={cornerTransition}
+        className="absolute right-3 top-3 h-6 w-6 rounded-tr-lg border-r-[3px] border-t-[3px] border-emerald-400"
+      />
+      <motion.span
+        animate={cornerPulse}
+        transition={cornerTransition}
+        className="absolute bottom-3 left-3 h-6 w-6 rounded-bl-lg border-b-[3px] border-l-[3px] border-emerald-400"
+      />
+      <motion.span
+        animate={cornerPulse}
+        transition={cornerTransition}
+        className="absolute bottom-3 right-3 h-6 w-6 rounded-br-lg border-b-[3px] border-r-[3px] border-emerald-400"
+      />
+      <motion.div
+        initial={{ top: '12%' }}
+        animate={{ top: ['12%', '86%', '12%'] }}
+        transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute left-4 right-4 h-0.5 rounded-full bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_2px_rgba(52,211,153,0.85)]"
+      />
+    </div>
+  );
 }
 
 export function DeskPage() {
@@ -670,6 +776,18 @@ export function DeskPage() {
 
     const startScanner = async () => {
       try {
+        const waitStartedAt = performance.now();
+        while (!isCancelled && !document.getElementById(QR_READER_ELEMENT_ID)) {
+          if (performance.now() - waitStartedAt > 600) {
+            break;
+          }
+          await new Promise((resolve) => window.requestAnimationFrame(resolve));
+        }
+
+        if (isCancelled || !document.getElementById(QR_READER_ELEMENT_ID)) {
+          return;
+        }
+
         const scanner = new Html5Qrcode(QR_READER_ELEMENT_ID);
         html5QrRef.current = scanner;
 
@@ -998,10 +1116,12 @@ export function DeskPage() {
               </p>
             )}
 
-            <button
+            <motion.button
               type="button"
               disabled={!isOnline || isSyncing || pendingCount === 0}
               onClick={() => void handleSyncPending()}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.97 }}
               className="btn-tactile w-full min-h-[56px] rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-base px-5 py-3 flex items-center justify-center gap-2 transition-colors"
             >
               {isSyncing ? (
@@ -1015,7 +1135,7 @@ export function DeskPage() {
                   Sync Now
                 </>
               )}
-            </button>
+            </motion.button>
           </div>
         )}
 
@@ -1094,565 +1214,691 @@ export function DeskPage() {
           </div>
         )}
 
-        {/* Handover Complete Card (GREEN) */}
-        {handoverSuccess && (
-          <section className="animate-pop-in rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-4 sm:p-6 shadow-sm space-y-4">
-            <div className="py-1">
-              <SuccessCheckmark
-                label="STUB TORN & CONFIRMED"
-                sublabel="Handover Recorded"
-              />
-            </div>
-
-            <div className="rounded-xl bg-white border border-[#16A34A]/30 p-3.5 space-y-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm text-slate-600">Recipient</span>
-                <span className="text-xl font-bold text-slate-900 text-right truncate">
-                  {handoverSuccess.recipient_first_name}
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="text-slate-600">Group</span>
-                <span className="font-semibold text-slate-900 text-right">
-                  {handoverSuccess.group_name}
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="text-slate-600">Stub &amp; Code</span>
-                <span className="font-mono font-bold text-slate-900">
-                  #{handoverSuccess.stub_number} · {handoverSuccess.code_6}
-                </span>
-              </div>
-              {handoverSuccess.collector_name && (
-                <div className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="text-slate-600">Collected by</span>
-                  <span className="font-semibold text-slate-900 text-right">
-                    {handoverSuccess.collector_name}
-                  </span>
-                </div>
-              )}
-              {handoverSuccess.claimed_at && (
-                <div className="flex items-baseline justify-between gap-2 text-xs pt-1.5 border-t border-slate-100">
-                  <span className="text-slate-500">Time</span>
-                  <span className="font-mono text-slate-700">
-                    {formatClaimTimestamp(handoverSuccess.claimed_at)}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleResetToScanner}
-              className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors"
+        <AnimatePresence mode="wait">
+          {/* Handover Complete Card (GREEN) */}
+          {handoverSuccess ? (
+            <motion.section
+              key="handover-success"
+              initial={{ opacity: 0, scale: 0.94, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: -8, transition: { duration: 0.15 } }}
+              transition={SPRING_CARD_TRANSITION}
+              className="rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-4 sm:p-6 shadow-sm space-y-4"
             >
-              <QrCode className="w-5 h-5" />
-              Scan Next Coupon
-            </button>
-          </section>
-        )}
+              <div className="py-1 flex flex-col items-center text-center">
+                <AnimatedEmeraldCheckmark />
+                <p className="mt-3 text-lg font-bold text-[#14532D] tracking-tight">
+                  STUB TORN &amp; CONFIRMED
+                </p>
+                <p className="text-sm font-medium text-[#166534]">
+                  Handover Recorded
+                </p>
+              </div>
 
-        {/* Traffic-Light Result Cards */}
-        {!handoverSuccess && checkResult && (
-          <section aria-live="polite" className="space-y-4">
-            {checkResult.status === 'ELIGIBLE' && (
-              <div className="animate-pop-in rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-4 sm:p-6 shadow-sm space-y-4">
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-10 h-10 text-[#16A34A] shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <h1 className="text-xl sm:text-2xl font-bold text-[#14532D] leading-tight">
-                      ELIGIBLE — READY TO SERVE
-                    </h1>
-                    {checkResult.out_of_wave && (
-                      <div className="mt-1.5">
-                        <StatusBadge variant="warning" label="Out-of-Wave" />
+              <div className="rounded-xl bg-white border border-[#16A34A]/30 p-3.5 space-y-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm text-slate-600">Recipient</span>
+                  <span className="text-xl font-bold text-slate-900 text-right truncate">
+                    {handoverSuccess.recipient_first_name}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-2 text-sm">
+                  <span className="text-slate-600">Group</span>
+                  <span className="font-semibold text-slate-900 text-right">
+                    {handoverSuccess.group_name}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-2 text-sm">
+                  <span className="text-slate-600">Stub &amp; Code</span>
+                  <span className="font-mono font-bold text-slate-900">
+                    #{handoverSuccess.stub_number} · {handoverSuccess.code_6}
+                  </span>
+                </div>
+                {handoverSuccess.collector_name && (
+                  <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="text-slate-600">Collected by</span>
+                    <span className="font-semibold text-slate-900 text-right">
+                      {handoverSuccess.collector_name}
+                    </span>
+                  </div>
+                )}
+                {handoverSuccess.claimed_at && (
+                  <div className="flex items-baseline justify-between gap-2 text-xs pt-1.5 border-t border-slate-100">
+                    <span className="text-slate-500">Time</span>
+                    <span className="font-mono text-slate-700">
+                      {formatClaimTimestamp(handoverSuccess.claimed_at)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <motion.button
+                type="button"
+                onClick={handleResetToScanner}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.97 }}
+                className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors"
+              >
+                <QrCode className="w-5 h-5" />
+                Scan Next Coupon
+              </motion.button>
+            </motion.section>
+          ) : checkResult ? (
+            /* Traffic-Light Result Cards */
+            <motion.section
+              key={`result-${checkResult.status}`}
+              aria-live="polite"
+              exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }}
+              className="space-y-4"
+            >
+              {checkResult.status === 'ELIGIBLE' && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.94, y: 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={SPRING_CARD_TRANSITION}
+                  className="rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-4 sm:p-6 shadow-sm space-y-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <AnimatedEmeraldCheckmark size="sm" />
+                    <div className="flex-1 min-w-0">
+                      <h1 className="text-xl sm:text-2xl font-bold text-[#14532D] leading-tight">
+                        ELIGIBLE — READY TO SERVE
+                      </h1>
+                      {checkResult.out_of_wave && (
+                        <div className="mt-1.5">
+                          <StatusBadge variant="warning" label="Out-of-Wave" />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl bg-white border border-[#16A34A]/30 p-3.5 space-y-2">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm text-slate-600">Recipient</span>
+                      <span className="text-2xl font-bold text-slate-900 text-right truncate">
+                        {checkResult.recipient_first_name}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="text-slate-600">Group</span>
+                      <span className="font-semibold text-slate-900 text-right">
+                        {checkResult.group_name} · Family of {checkResult.family_size}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2 text-sm pt-2 border-t border-slate-100">
+                      <span className="text-slate-600">Coupon Stub</span>
+                      <span className="font-mono font-bold text-slate-800">
+                        #{checkResult.stub_number} · {checkResult.code_6}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Compact Collected by Representative Toggle */}
+                  <div className="rounded-xl bg-white border border-slate-200 px-3.5 py-2 space-y-2.5">
+                    <label className="flex items-center justify-between gap-3 cursor-pointer min-h-11">
+                      <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                        <UserCheck className="w-4 h-4 text-[#0F766E] shrink-0" />
+                        Collected by Representative
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={isProxyCollection}
+                        onChange={(e) => {
+                          setIsProxyCollection(e.target.checked);
+                          setCollectorError(null);
+                        }}
+                        className="w-5 h-5 rounded border-slate-300 text-[#0F766E] focus:ring-[#0F766E]"
+                      />
+                    </label>
+
+                    {isProxyCollection && (
+                      <div className="pb-1.5">
+                        <input
+                          id="collector-name-input"
+                          type="text"
+                          value={collectorName}
+                          onChange={(e) => {
+                            setCollectorName(e.target.value);
+                            setCollectorError(null);
+                          }}
+                          placeholder="Representative / delivery person name"
+                          aria-label="Representative or delivery person name"
+                          className="w-full h-12 rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                        />
+                        {collectorError && (
+                          <p className="text-xs font-semibold text-[#DC2626] mt-1">
+                            {collectorError}
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>
-                </div>
 
-                <div className="rounded-xl bg-white border border-[#16A34A]/30 p-3.5 space-y-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-sm text-slate-600">Recipient</span>
-                    <span className="text-2xl font-bold text-slate-900 text-right truncate">
-                      {checkResult.recipient_first_name}
-                    </span>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="text-slate-600">Group</span>
-                    <span className="font-semibold text-slate-900 text-right">
-                      {checkResult.group_name} · Family of {checkResult.family_size}
-                    </span>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-2 text-sm pt-2 border-t border-slate-100">
-                    <span className="text-slate-600">Coupon Stub</span>
-                    <span className="font-mono font-bold text-slate-800">
-                      #{checkResult.stub_number} · {checkResult.code_6}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Compact Collected by Representative Toggle */}
-                <div className="rounded-xl bg-white border border-slate-200 px-3.5 py-2 space-y-2.5">
-                  <label className="flex items-center justify-between gap-3 cursor-pointer min-h-11">
-                    <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                      <UserCheck className="w-4 h-4 text-[#0F766E] shrink-0" />
-                      Collected by Representative
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={isProxyCollection}
-                      onChange={(e) => {
-                        setIsProxyCollection(e.target.checked);
-                        setCollectorError(null);
-                      }}
-                      className="w-5 h-5 rounded border-slate-300 text-[#0F766E] focus:ring-[#0F766E]"
-                    />
-                  </label>
-
-                  {isProxyCollection && (
-                    <div className="pb-1.5">
-                      <input
-                        id="collector-name-input"
-                        type="text"
-                        value={collectorName}
-                        onChange={(e) => {
-                          setCollectorName(e.target.value);
-                          setCollectorError(null);
-                        }}
-                        placeholder="Representative / delivery person name"
-                        aria-label="Representative or delivery person name"
-                        className="w-full h-12 rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
-                      />
-                      {collectorError && (
-                        <p className="text-xs font-semibold text-[#DC2626] mt-1">
-                          {collectorError}
-                        </p>
-                      )}
+                  {claimError && (
+                    <div className="animate-pop-in rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 flex items-center justify-between gap-3 text-sm font-semibold text-[#991B1B]">
+                      <span>{claimError}</span>
+                      <button
+                        type="button"
+                        disabled={isClaiming}
+                        onClick={() => void handleConfirmHandover()}
+                        className="btn-tactile shrink-0 min-h-11 rounded-lg bg-white border border-[#DC2626] px-3 text-xs font-bold text-[#991B1B] hover:bg-red-50 inline-flex items-center gap-1.5"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        Retry
+                      </button>
                     </div>
                   )}
-                </div>
 
-                {claimError && (
-                  <div className="animate-pop-in rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 flex items-center justify-between gap-3 text-sm font-semibold text-[#991B1B]">
-                    <span>{claimError}</span>
-                    <button
+                  {isClaiming && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="space-y-2"
+                    >
+                      <SkeletonCard className="border-[#16A34A]/30" />
+                    </motion.div>
+                  )}
+
+                  <div className="space-y-2">
+                    <motion.button
                       type="button"
                       disabled={isClaiming}
                       onClick={() => void handleConfirmHandover()}
+                      whileHover={{ y: -1 }}
+                      whileTap={{ scale: 0.97 }}
+                      className="btn-tactile w-full h-14 rounded-xl bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-60 text-white font-semibold text-base px-5 flex items-center justify-center gap-2 shadow-sm transition-colors"
+                    >
+                      {isClaiming ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          Recording Handover...
+                        </>
+                      ) : (
+                        'CONFIRM HANDOVER & TEAR STUB'
+                      )}
+                    </motion.button>
+
+                    <button
+                      type="button"
+                      disabled={isClaiming}
+                      onClick={handleResetToScanner}
+                      className="btn-tactile w-full h-11 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4"
+                    >
+                      Cancel &amp; Scan Next
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+
+              {checkResult.status === 'ALREADY_CLAIMED' && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.97, x: 0 }}
+                  animate={{ opacity: 1, scale: 1, x: [0, -8, 8, -5, 5, 0] }}
+                  transition={SHAKE_CARD_TRANSITION}
+                  className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <XCircle className="w-10 h-10 text-[#DC2626] shrink-0" />
+                    <div className="min-w-0 space-y-1.5">
+                      <StatusBadge variant="danger" pulse label="Duplicate / Already Claimed" />
+                      <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
+                        REJECTED — ALREADY CLAIMED
+                      </h1>
+                      <p className="text-sm sm:text-base text-[#7F1D1D]">
+                        Do not hand over a package. This coupon has already been used.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl bg-white border border-[#DC2626]/30 p-3.5 space-y-2 text-sm">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-slate-600">Claimed At</span>
+                      <span className="font-mono font-bold text-slate-900 text-right">
+                        {formatClaimTimestamp(checkResult.claimed_at)}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-slate-600">Claimed Table</span>
+                      <span className="font-bold text-slate-900 text-right">
+                        {checkResult.claimed_table_name ?? 'Unknown table'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <motion.button
+                    type="button"
+                    onClick={handleResetToScanner}
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.97 }}
+                    className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  >
+                    Scan Next Coupon
+                  </motion.button>
+                </motion.div>
+              )}
+
+              {checkResult.status === 'REVOKED' && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.97, x: 0 }}
+                  animate={{ opacity: 1, scale: 1, x: [0, -8, 8, -5, 5, 0] }}
+                  transition={SHAKE_CARD_TRANSITION}
+                  className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <Ban className="w-10 h-10 text-[#DC2626] shrink-0" />
+                    <div className="min-w-0 space-y-1.5">
+                      <StatusBadge variant="danger" pulse label="Revoked Coupon" />
+                      <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
+                        REVOKED COUPON
+                      </h1>
+                      <p className="text-sm sm:text-base font-semibold text-[#7F1D1D]">
+                        Revoked — Refer to Admin
+                      </p>
+                      <p className="text-sm text-[#7F1D1D]">
+                        This coupon has been cancelled or replaced. Ask the recipient to check with the Event Admin.
+                      </p>
+                    </div>
+                  </div>
+
+                  <motion.button
+                    type="button"
+                    onClick={handleResetToScanner}
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.97 }}
+                    className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  >
+                    Scan Next Coupon
+                  </motion.button>
+                </motion.div>
+              )}
+
+              {checkResult.status === 'WRONG_TABLE' && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.94, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={SPRING_CARD_TRANSITION}
+                  className="rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 sm:p-6 shadow-sm space-y-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="w-10 h-10 text-[#D97706] shrink-0" />
+                    <div className="min-w-0">
+                      <h1 className="text-xl sm:text-2xl font-bold text-amber-950 leading-tight">
+                        WRONG TABLE
+                      </h1>
+                      <p className="text-sm sm:text-base text-amber-900 mt-1">
+                        This coupon belongs to a different service table.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl bg-white border border-[#D97706]/40 p-3.5 space-y-1">
+                    <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      Direct recipient to
+                    </p>
+                    <p className="text-2xl font-bold text-slate-900">
+                      {checkResult.assigned_table_name}
+                    </p>
+                    {checkResult.group_name && (
+                      <p className="text-sm text-slate-700">
+                        Group: <span className="font-semibold">{checkResult.group_name}</span>
+                      </p>
+                    )}
+                  </div>
+
+                  <motion.button
+                    type="button"
+                    onClick={handleResetToScanner}
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.97 }}
+                    className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  >
+                    Scan Next Coupon
+                  </motion.button>
+                </motion.div>
+              )}
+
+              {checkResult.status === 'OUT_OF_STOCK' && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.97, x: 0 }}
+                  animate={{ opacity: 1, scale: 1, x: [0, -8, 8, -5, 5, 0] }}
+                  transition={SHAKE_CARD_TRANSITION}
+                  className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <PackageX className="w-10 h-10 text-[#DC2626] shrink-0" />
+                    <div className="min-w-0 space-y-1.5">
+                      <StatusBadge variant="danger" pulse label="Stock Depleted" />
+                      <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
+                        OUT OF STOCK
+                      </h1>
+                      <p className="text-sm sm:text-base text-[#7F1D1D]">
+                        No packages remain in event stock. Please refer to the Event Admin before proceeding.
+                      </p>
+                    </div>
+                  </div>
+
+                  <motion.button
+                    type="button"
+                    onClick={handleResetToScanner}
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.97 }}
+                    className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  >
+                    Scan Next Coupon
+                  </motion.button>
+                </motion.div>
+              )}
+
+              {checkResult.status === 'NOT_FOUND' && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.97, x: 0 }}
+                  animate={{ opacity: 1, scale: 1, x: [0, -8, 8, -5, 5, 0] }}
+                  transition={SHAKE_CARD_TRANSITION}
+                  className="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <SearchX className="w-10 h-10 text-[#DC2626] shrink-0" />
+                    <div className="min-w-0 space-y-1.5">
+                      <StatusBadge variant="danger" pulse label="Not Found" />
+                      <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
+                        COUPON NOT FOUND
+                      </h1>
+                      <p className="text-sm sm:text-base text-[#7F1D1D]">
+                        No coupon matches that QR code or 6-character code for this event.
+                      </p>
+                    </div>
+                  </div>
+
+                  <motion.button
+                    type="button"
+                    onClick={handleResetToScanner}
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.97 }}
+                    className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  >
+                    Scan Next Coupon
+                  </motion.button>
+                </motion.div>
+              )}
+
+              {checkResult.status === 'EVENT_NOT_ACTIVE' && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.94, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={SPRING_CARD_TRANSITION}
+                  className="rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 sm:p-6 shadow-sm space-y-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="w-10 h-10 text-[#D97706] shrink-0" />
+                    <div className="min-w-0">
+                      <h1 className="text-xl sm:text-2xl font-bold text-amber-950 leading-tight">
+                        EVENT NOT ACTIVE
+                      </h1>
+                      <p className="text-sm sm:text-base text-amber-900 mt-1">
+                        This event is currently <span className="font-semibold">{checkResult.event_status ?? 'inactive'}</span>. Handovers are paused until the Event Admin activates it.
+                      </p>
+                    </div>
+                  </div>
+
+                  <motion.button
+                    type="button"
+                    onClick={handleResetToScanner}
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.97 }}
+                    className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  >
+                    Scan Next Coupon
+                  </motion.button>
+                </motion.div>
+              )}
+            </motion.section>
+          ) : (
+            /* Primary Scanner & Manual Code Entry */
+            <motion.section
+              key="scanner-section"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }}
+              transition={{ duration: 0.2 }}
+              className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-5 shadow-sm space-y-3.5"
+            >
+              {/* Compact Handed Over Summary Progress */}
+              <AnimatedProgressBar
+                value={handedOverCount}
+                max={totalAssignedCount}
+                label="Handed Over"
+                colorClass="bg-[#0F766E]"
+              />
+
+              {/* Segmented Toggle */}
+              <div
+                role="tablist"
+                aria-label="Coupon lookup mode"
+                className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={scanMode === 'qr'}
+                  onClick={() => {
+                    setScanMode('qr');
+                    setScannerError(null);
+                    setLookupError(null);
+                    setIsScannerOpen(true);
+                  }}
+                  className={`btn-tactile min-h-11 rounded-lg px-3 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                    scanMode === 'qr'
+                      ? 'bg-white text-[#0F766E] shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <QrCode className="w-4 h-4 shrink-0" />
+                  Scan QR
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={scanMode === 'code'}
+                  onClick={() => {
+                    setScanMode('code');
+                    setIsScannerOpen(false);
+                    setScannerError(null);
+                    setLookupError(null);
+                  }}
+                  className={`btn-tactile min-h-11 rounded-lg px-3 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                    scanMode === 'code'
+                      ? 'bg-white text-[#0F766E] shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Type 6-Char Code
+                </button>
+              </div>
+
+              <AnimatePresence mode="wait">
+                {scanMode === 'qr' ? (
+                  <motion.div
+                    key="mode-qr"
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    transition={{ duration: 0.16 }}
+                    className="space-y-3"
+                  >
+                    {/* Compact Responsive Square Viewfinder */}
+                    <div className="w-full max-w-[220px] aspect-square mx-auto rounded-xl overflow-hidden border-2 border-[#0F766E] bg-slate-950 relative flex items-center justify-center">
+                      {isScannerOpen ? (
+                        <>
+                          <div
+                            id={QR_READER_ELEMENT_ID}
+                            className="w-full h-full [&_video]:w-full [&_video]:h-full [&_video]:object-cover"
+                          />
+                          <QRScanOverlay />
+                        </>
+                      ) : (
+                        <div className="p-4 text-center space-y-2">
+                          <Camera className="w-8 h-8 text-slate-400 mx-auto" />
+                          <motion.button
+                            type="button"
+                            disabled={isChecking}
+                            onClick={() => {
+                              setScannerError(null);
+                              setIsScannerOpen(true);
+                            }}
+                            whileHover={{ y: -1 }}
+                            whileTap={{ scale: 0.97 }}
+                            className="btn-tactile min-h-11 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold px-3 py-2"
+                          >
+                            Start Camera
+                          </motion.button>
+                        </div>
+                      )}
+                    </div>
+
+                    {scannerError && (
+                      <div className="animate-pop-in rounded-xl bg-[#FEF3C7] border border-[#D97706] px-3 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm text-amber-950">
+                        <span>{scannerError}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setScannerError(null);
+                            setIsScannerOpen(true);
+                          }}
+                          className="btn-tactile shrink-0 min-h-11 rounded-lg bg-white border border-[#D97706] px-3 text-xs font-bold text-amber-950 hover:bg-amber-50 inline-flex items-center gap-1.5"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          Retry
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Quick 6-Char Input Right Underneath */}
+                    <form onSubmit={handleManualCheck} className="flex items-center gap-2">
+                      <input
+                        id="manual-code-input"
+                        type="text"
+                        value={manualCode}
+                        onChange={(e) => {
+                          setManualCode(e.target.value.toUpperCase().replace(/\s+/g, ''));
+                          setLookupError(null);
+                        }}
+                        maxLength={6}
+                        autoCapitalize="characters"
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder="6-CHAR CODE"
+                        aria-label="6-character coupon code"
+                        className="flex-1 min-w-0 h-12 rounded-xl border border-slate-300 bg-white px-3 font-mono text-lg font-bold uppercase tracking-widest text-center text-slate-900 placeholder:text-slate-400 placeholder:text-xs placeholder:tracking-wider focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                      />
+                      <motion.button
+                        type="submit"
+                        disabled={isChecking || manualCode.trim().length === 0}
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.97 }}
+                        className="btn-tactile h-12 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-semibold text-sm px-4 flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+                      >
+                        {isChecking ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          'Check'
+                        )}
+                      </motion.button>
+                    </form>
+                  </motion.div>
+                ) : (
+                  <motion.form
+                    key="mode-code"
+                    onSubmit={handleManualCheck}
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    transition={{ duration: 0.16 }}
+                    className="space-y-3 pt-1"
+                  >
+                    <input
+                      id="manual-code-input"
+                      type="text"
+                      value={manualCode}
+                      onChange={(e) => {
+                        setManualCode(e.target.value.toUpperCase().replace(/\s+/g, ''));
+                        setLookupError(null);
+                      }}
+                      maxLength={6}
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                      spellCheck={false}
+                      autoFocus
+                      placeholder="A7K9M2"
+                      aria-label="6-character coupon code"
+                      className="w-full h-14 rounded-xl border-2 border-slate-300 bg-white px-4 text-2xl font-mono font-bold uppercase tracking-widest text-center text-slate-900 placeholder:text-slate-300 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                    />
+                    <motion.button
+                      type="submit"
+                      disabled={isChecking || manualCode.trim().length === 0}
+                      whileHover={{ y: -1 }}
+                      whileTap={{ scale: 0.97 }}
+                      className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors"
+                    >
+                      {isChecking ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          Checking...
+                        </>
+                      ) : (
+                        'Check Code'
+                      )}
+                    </motion.button>
+                  </motion.form>
+                )}
+              </AnimatePresence>
+
+              {lookupError && (
+                <div className="animate-pop-in rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 flex items-center justify-between gap-3 text-sm font-semibold text-[#991B1B]">
+                  <span>{lookupError}</span>
+                  {(activeLookup || manualCode.trim().length > 0) && (
+                    <button
+                      type="button"
+                      disabled={isChecking}
+                      onClick={() => {
+                        const target = activeLookup ?? {
+                          ticketToken: null,
+                          code6: manualCode.trim().toUpperCase(),
+                        };
+                        void performTicketCheck(target);
+                      }}
                       className="btn-tactile shrink-0 min-h-11 rounded-lg bg-white border border-[#DC2626] px-3 text-xs font-bold text-[#991B1B] hover:bg-red-50 inline-flex items-center gap-1.5"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       Retry
                     </button>
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    disabled={isClaiming}
-                    onClick={() => void handleConfirmHandover()}
-                    className="btn-tactile w-full h-14 rounded-xl bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-60 text-white font-semibold text-base px-5 flex items-center justify-center gap-2 shadow-sm transition-colors"
-                  >
-                    {isClaiming ? (
-                      <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        Recording Handover...
-                      </>
-                    ) : (
-                      'CONFIRM HANDOVER & TEAR STUB'
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={isClaiming}
-                    onClick={handleResetToScanner}
-                    className="btn-tactile w-full h-11 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4"
-                  >
-                    Cancel &amp; Scan Next
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {checkResult.status === 'ALREADY_CLAIMED' && (
-              <div className="animate-pop-in rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
-                <div className="flex items-start gap-3">
-                  <XCircle className="w-10 h-10 text-[#DC2626] shrink-0" />
-                  <div className="min-w-0">
-                    <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
-                      REJECTED — ALREADY CLAIMED
-                    </h1>
-                    <p className="text-sm sm:text-base text-[#7F1D1D] mt-1">
-                      Do not hand over a package. This coupon has already been used.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="rounded-xl bg-white border border-[#DC2626]/30 p-3.5 space-y-2 text-sm">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-slate-600">Claimed At</span>
-                    <span className="font-mono font-bold text-slate-900 text-right">
-                      {formatClaimTimestamp(checkResult.claimed_at)}
-                    </span>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-slate-600">Claimed Table</span>
-                    <span className="font-bold text-slate-900 text-right">
-                      {checkResult.claimed_table_name ?? 'Unknown table'}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleResetToScanner}
-                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
-                >
-                  Scan Next Coupon
-                </button>
-              </div>
-            )}
-
-            {checkResult.status === 'REVOKED' && (
-              <div className="animate-pop-in rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
-                <div className="flex items-start gap-3">
-                  <Ban className="w-10 h-10 text-[#DC2626] shrink-0" />
-                  <div className="min-w-0">
-                    <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
-                      REVOKED COUPON
-                    </h1>
-                    <p className="text-sm sm:text-base font-semibold text-[#7F1D1D] mt-1">
-                      Revoked — Refer to Admin
-                    </p>
-                    <p className="text-sm text-[#7F1D1D] mt-1">
-                      This coupon has been cancelled or replaced. Ask the recipient to check with the Event Admin.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleResetToScanner}
-                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
-                >
-                  Scan Next Coupon
-                </button>
-              </div>
-            )}
-
-            {checkResult.status === 'WRONG_TABLE' && (
-              <div className="animate-pop-in rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 sm:p-6 shadow-sm space-y-4">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-10 h-10 text-[#D97706] shrink-0" />
-                  <div className="min-w-0">
-                    <h1 className="text-xl sm:text-2xl font-bold text-amber-950 leading-tight">
-                      WRONG TABLE
-                    </h1>
-                    <p className="text-sm sm:text-base text-amber-900 mt-1">
-                      This coupon belongs to a different service table.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="rounded-xl bg-white border border-[#D97706]/40 p-3.5 space-y-1">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    Direct recipient to
-                  </p>
-                  <p className="text-2xl font-bold text-slate-900">
-                    {checkResult.assigned_table_name}
-                  </p>
-                  {checkResult.group_name && (
-                    <p className="text-sm text-slate-700">
-                      Group: <span className="font-semibold">{checkResult.group_name}</span>
-                    </p>
                   )}
                 </div>
+              )}
 
-                <button
-                  type="button"
-                  onClick={handleResetToScanner}
-                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
-                >
-                  Scan Next Coupon
-                </button>
-              </div>
-            )}
-
-            {checkResult.status === 'OUT_OF_STOCK' && (
-              <div className="animate-pop-in rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
-                <div className="flex items-start gap-3">
-                  <PackageX className="w-10 h-10 text-[#DC2626] shrink-0" />
-                  <div className="min-w-0">
-                    <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
-                      OUT OF STOCK
-                    </h1>
-                    <p className="text-sm sm:text-base text-[#7F1D1D] mt-1">
-                      No packages remain in event stock. Please refer to the Event Admin before proceeding.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleResetToScanner}
-                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
-                >
-                  Scan Next Coupon
-                </button>
-              </div>
-            )}
-
-            {checkResult.status === 'NOT_FOUND' && (
-              <div className="animate-pop-in rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-4 sm:p-6 shadow-sm space-y-4">
-                <div className="flex items-start gap-3">
-                  <SearchX className="w-10 h-10 text-[#DC2626] shrink-0" />
-                  <div className="min-w-0">
-                    <h1 className="text-xl sm:text-2xl font-bold text-[#991B1B] leading-tight">
-                      COUPON NOT FOUND
-                    </h1>
-                    <p className="text-sm sm:text-base text-[#7F1D1D] mt-1">
-                      No coupon matches that QR code or 6-character code for this event.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleResetToScanner}
-                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
-                >
-                  Scan Next Coupon
-                </button>
-              </div>
-            )}
-
-            {checkResult.status === 'EVENT_NOT_ACTIVE' && (
-              <div className="animate-pop-in rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 sm:p-6 shadow-sm space-y-4">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-10 h-10 text-[#D97706] shrink-0" />
-                  <div className="min-w-0">
-                    <h1 className="text-xl sm:text-2xl font-bold text-amber-950 leading-tight">
-                      EVENT NOT ACTIVE
-                    </h1>
-                    <p className="text-sm sm:text-base text-amber-900 mt-1">
-                      This event is currently <span className="font-semibold">{checkResult.event_status ?? 'inactive'}</span>. Handovers are paused until the Event Admin activates it.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleResetToScanner}
-                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
-                >
-                  Scan Next Coupon
-                </button>
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Primary Scanner & Manual Code Entry */}
-        {!handoverSuccess && !checkResult && (
-          <section className="animate-page-enter rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-5 shadow-sm space-y-3.5">
-            {/* Compact Handed Over Summary Progress */}
-            <AnimatedProgressBar
-              value={handedOverCount}
-              max={totalAssignedCount}
-              label="Handed Over"
-              colorClass="bg-[#0F766E]"
-            />
-
-            {/* Segmented Toggle */}
-            <div
-              role="tablist"
-              aria-label="Coupon lookup mode"
-              className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={scanMode === 'qr'}
-                onClick={() => {
-                  setScanMode('qr');
-                  setScannerError(null);
-                  setLookupError(null);
-                  setIsScannerOpen(true);
-                }}
-                className={`btn-tactile min-h-11 rounded-lg px-3 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                  scanMode === 'qr'
-                    ? 'bg-white text-[#0F766E] shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <QrCode className="w-4 h-4 shrink-0" />
-                Scan QR
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={scanMode === 'code'}
-                onClick={() => {
-                  setScanMode('code');
-                  setIsScannerOpen(false);
-                  setScannerError(null);
-                  setLookupError(null);
-                }}
-                className={`btn-tactile min-h-11 rounded-lg px-3 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                  scanMode === 'code'
-                    ? 'bg-white text-[#0F766E] shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Type 6-Char Code
-              </button>
-            </div>
-
-            {scanMode === 'qr' ? (
-              <div className="space-y-3">
-                {/* Compact Responsive Square Viewfinder */}
-                <div className="w-full max-w-[220px] aspect-square mx-auto rounded-xl overflow-hidden border-2 border-[#0F766E] bg-slate-950 relative flex items-center justify-center">
-                  {isScannerOpen ? (
-                    <div
-                      id={QR_READER_ELEMENT_ID}
-                      className="w-full h-full [&_video]:w-full [&_video]:h-full [&_video]:object-cover"
-                    />
-                  ) : (
-                    <div className="p-4 text-center space-y-2">
-                      <Camera className="w-8 h-8 text-slate-400 mx-auto" />
-                      <button
-                        type="button"
-                        disabled={isChecking}
-                        onClick={() => {
-                          setScannerError(null);
-                          setIsScannerOpen(true);
-                        }}
-                        className="btn-tactile min-h-11 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold px-3 py-2"
-                      >
-                        Start Camera
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {scannerError && (
-                  <div className="animate-pop-in rounded-xl bg-[#FEF3C7] border border-[#D97706] px-3 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm text-amber-950">
-                    <span>{scannerError}</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setScannerError(null);
-                        setIsScannerOpen(true);
-                      }}
-                      className="btn-tactile shrink-0 min-h-11 rounded-lg bg-white border border-[#D97706] px-3 text-xs font-bold text-amber-950 hover:bg-amber-50 inline-flex items-center gap-1.5"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      Retry
-                    </button>
-                  </div>
-                )}
-
-                {/* Quick 6-Char Input Right Underneath */}
-                <form onSubmit={handleManualCheck} className="flex items-center gap-2">
-                  <input
-                    id="manual-code-input"
-                    type="text"
-                    value={manualCode}
-                    onChange={(e) => {
-                      setManualCode(e.target.value.toUpperCase().replace(/\s+/g, ''));
-                      setLookupError(null);
-                    }}
-                    maxLength={6}
-                    autoCapitalize="characters"
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder="6-CHAR CODE"
-                    aria-label="6-character coupon code"
-                    className="flex-1 min-w-0 h-12 rounded-xl border border-slate-300 bg-white px-3 font-mono text-lg font-bold uppercase tracking-widest text-center text-slate-900 placeholder:text-slate-400 placeholder:text-xs placeholder:tracking-wider focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
-                  />
-                  <button
-                    type="submit"
-                    disabled={isChecking || manualCode.trim().length === 0}
-                    className="btn-tactile h-12 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-semibold text-sm px-4 flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+              <AnimatePresence>
+                {isChecking && (
+                  <motion.div
+                    key="checking-skeleton"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16 }}
+                    className="space-y-2.5 pt-1"
+                    role="status"
+                    aria-busy="true"
+                    aria-label="Verifying coupon"
                   >
-                    {isChecking ? (
+                    <div className="flex items-center justify-center gap-2 text-sm font-medium text-[#0F766E]">
                       <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      'Check'
-                    )}
-                  </button>
-                </form>
-              </div>
-            ) : (
-              <form onSubmit={handleManualCheck} className="space-y-3 pt-1">
-                <input
-                  id="manual-code-input"
-                  type="text"
-                  value={manualCode}
-                  onChange={(e) => {
-                    setManualCode(e.target.value.toUpperCase().replace(/\s+/g, ''));
-                    setLookupError(null);
-                  }}
-                  maxLength={6}
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  spellCheck={false}
-                  autoFocus
-                  placeholder="A7K9M2"
-                  aria-label="6-character coupon code"
-                  className="w-full h-14 rounded-xl border-2 border-slate-300 bg-white px-4 text-2xl font-mono font-bold uppercase tracking-widest text-center text-slate-900 placeholder:text-slate-300 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
-                />
-                <button
-                  type="submit"
-                  disabled={isChecking || manualCode.trim().length === 0}
-                  className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-semibold text-base px-5 flex items-center justify-center gap-2 transition-colors"
-                >
-                  {isChecking ? (
-                    <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      Checking...
-                    </>
-                  ) : (
-                    'Check Code'
-                  )}
-                </button>
-              </form>
-            )}
-
-            {lookupError && (
-              <div className="animate-pop-in rounded-xl bg-[#FEE2E2] border border-[#DC2626] p-3 flex items-center justify-between gap-3 text-sm font-semibold text-[#991B1B]">
-                <span>{lookupError}</span>
-                {(activeLookup || manualCode.trim().length > 0) && (
-                  <button
-                    type="button"
-                    disabled={isChecking}
-                    onClick={() => {
-                      const target = activeLookup ?? {
-                        ticketToken: null,
-                        code6: manualCode.trim().toUpperCase(),
-                      };
-                      void performTicketCheck(target);
-                    }}
-                    className="btn-tactile shrink-0 min-h-11 rounded-lg bg-white border border-[#DC2626] px-3 text-xs font-bold text-[#991B1B] hover:bg-red-50 inline-flex items-center gap-1.5"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    Retry
-                  </button>
+                      Verifying coupon...
+                    </div>
+                    <SkeletonCard />
+                  </motion.div>
                 )}
-              </div>
-            )}
-
-            {isChecking && (
-              <div className="flex items-center justify-center gap-2 py-1 text-sm font-medium text-[#0F766E]">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Verifying coupon...
-              </div>
-            )}
-          </section>
-        )}
+              </AnimatePresence>
+            </motion.section>
+          )}
+        </AnimatePresence>
 
         {/* Offline Snapshot & Offline Mode Controls */}
         <section className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3">
@@ -1679,10 +1925,12 @@ export function DeskPage() {
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button
+            <motion.button
               type="button"
               disabled={!isOnline || isPreparingSnapshot}
               onClick={() => void handlePrepareSnapshot()}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.97 }}
               className="btn-tactile w-full min-h-12 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white font-semibold text-sm px-4 py-2.5 flex items-center justify-center gap-2 transition-colors"
             >
               {isPreparingSnapshot ? (
@@ -1696,13 +1944,15 @@ export function DeskPage() {
                   Prepare Offline Snapshot
                 </>
               )}
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
               role="switch"
               aria-checked={isOfflineMode}
               onClick={() => setIsOfflineMode((prev) => !prev)}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.97 }}
               className={`btn-tactile w-full min-h-12 rounded-xl border-2 font-semibold text-sm px-4 py-2.5 flex items-center justify-center gap-2 transition-colors ${
                 isOfflineMode
                   ? 'bg-[#FEF3C7] border-[#D97706] text-amber-950'
@@ -1711,7 +1961,7 @@ export function DeskPage() {
             >
               <WifiOff className="w-4 h-4 shrink-0" />
               Offline Mode: {isOfflineMode ? 'ON' : 'OFF'}
-            </button>
+            </motion.button>
           </div>
         </section>
       </main>

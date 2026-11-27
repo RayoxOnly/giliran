@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowRight,
@@ -367,13 +368,14 @@ export function AdminEventsPage() {
             </p>
           </div>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.97 }}
             onClick={openCreateModal}
             className="btn-tactile inline-flex min-h-[56px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#115E59] sm:w-auto"
           >
             <span>+ Create New Event</span>
-          </button>
+          </motion.button>
         </div>
 
         <section aria-label="Events list" className="mt-8">
@@ -416,13 +418,14 @@ export function AdminEventsPage() {
               <p className="mx-auto mt-2 max-w-md text-base text-slate-600">
                 Create your first aid distribution event to set up stock, service tables, and recipient waves.
               </p>
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.97 }}
                 onClick={openCreateModal}
                 className="btn-tactile mt-6 inline-flex min-h-[56px] w-full items-center justify-center rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59] sm:w-auto"
               >
                 + Create New Event
-              </button>
+              </motion.button>
             </div>
           ) : (
             <div className="grid gap-5 sm:grid-cols-2">
@@ -440,8 +443,10 @@ export function AdminEventsPage() {
                       : 'bg-[#0F766E]';
 
                 return (
-                  <article
+                  <motion.article
                     key={eventItem.id}
+                    whileHover={{ y: -3 }}
+                    transition={{ type: 'spring', stiffness: 360, damping: 24 }}
                     onClick={() => navigate(`/admin/events/${eventItem.id}`)}
                     className="animate-card-enter flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-colors hover:border-[#0F766E] sm:p-6"
                   >
@@ -503,8 +508,9 @@ export function AdminEventsPage() {
                     </div>
 
                     <div className="mt-6 border-t border-slate-200 pt-4">
-                      <button
+                      <motion.button
                         type="button"
+                        whileTap={{ scale: 0.97 }}
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate(`/admin/events/${eventItem.id}`);
@@ -513,9 +519,9 @@ export function AdminEventsPage() {
                       >
                         <span>Open Workspace</span>
                         <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                      </button>
+                      </motion.button>
                     </div>
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>
@@ -523,14 +529,27 @@ export function AdminEventsPage() {
         </section>
       </main>
 
-      {isModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-event-title"
-        >
-          <div className="animate-pop-in max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xl sm:p-8">
+      <AnimatePresence>
+        {isModalOpen && (
+          <motion.div
+            key="create-event-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-event-title"
+          >
+            <motion.div
+              key="create-event-dialog"
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+              className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xl sm:p-8"
+            >
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h2
@@ -691,8 +710,9 @@ export function AdminEventsPage() {
                 >
                   Cancel
                 </button>
-                <button
+                <motion.button
                   type="submit"
+                  whileTap={{ scale: 0.97 }}
                   disabled={creating}
                   className="btn-tactile inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 text-base font-bold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
@@ -707,12 +727,13 @@ export function AdminEventsPage() {
                       <span>Create Event</span>
                     </>
                   )}
-                </button>
+                </motion.button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

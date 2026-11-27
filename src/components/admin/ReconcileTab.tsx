@@ -547,7 +547,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
 
           {/* Reconciliation Result Banner */}
           {!hasAllThreeInputs ? (
-            <div className="animate-pop-in mt-5 flex items-center gap-3 rounded-xl border border-slate-300 bg-slate-50 p-4 text-base text-slate-700">
+            <div className="animate-pop-in print:animate-none mt-5 flex items-center gap-3 rounded-xl border border-slate-300 bg-slate-50 p-4 text-base text-slate-700">
               <AlertTriangle className="h-6 w-6 shrink-0 text-amber-600" />
               <span>
                 Enter both physical counts above to run the automatic three-way variance check.
@@ -555,7 +555,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
             </div>
           ) : isBalanced ? (
             <div
-              className="animate-pop-in mt-5 flex items-center gap-3 rounded-xl border p-5"
+              className="animate-pop-in print:animate-none mt-5 flex items-center gap-3 rounded-xl border p-5"
               style={{
                 backgroundColor: '#DCFCE7',
                 borderColor: '#16A34A',
@@ -577,7 +577,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
             </div>
           ) : (
             <div
-              className="animate-pop-in mt-5 rounded-xl border p-5"
+              className="animate-pop-in print:animate-none mt-5 rounded-xl border p-5"
               style={{
                 backgroundColor: '#FEE2E2',
                 borderColor: '#DC2626',
@@ -849,7 +849,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
 
           {isClosed ? (
             <div
-              className="animate-pop-in rounded-xl border p-5"
+              className="animate-pop-in print:animate-none rounded-xl border p-5"
               style={{
                 backgroundColor: '#DCFCE7',
                 borderColor: '#16A34A',
