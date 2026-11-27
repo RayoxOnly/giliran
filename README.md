@@ -19,6 +19,26 @@
 
 The demo account holds **synthetic data only**. Do not enter real recipient data in the demo.
 
+### Example codes and links (synthetic data)
+
+The scanner link below opens **Table 1** and needs no login.
+
+| Item | Value | What you should see |
+| --- | --- | --- |
+| Table scanner (Table 1) | https://giliran.rayox.dev/desk?t=95313e612db977c1edb66d948031441e | Scanner screen with stock and handed-over counters |
+| Unclaimed coupon code | `S359FR` | Green: hand-over allowed |
+| Already claimed coupon code | `M29MHN` | Red: already claimed, with time and table |
+| Coupon of another table | `8BRDWY` | Yellow: wrong table, shows the correct table |
+| Example digital ticket | https://giliran.rayox.dev/ticket?t=2223e1c64efcfa02da929b3064ddf214 | Public ticket with QR code, pickup code, group, wave time, and table |
+
+The demo is shared, so another visitor may already have claimed `S359FR`. If it shows red, open the **Coupons** tab of the event in the admin area and pick another unclaimed coupon.
+
+### Demo event
+
+| Event | What it shows |
+| --- | --- |
+| Qurban Demo (100 families) | An active event with seven workflow tabs: Recipients, Waves & Tables, Coupons, Stock, Incidents, Audit Logs, and Reconcile & Close |
+
 Suggested walkthrough for judges:
 
 1. Sign in at `/login` and open **My Events** (`/admin/events`).
@@ -37,7 +57,7 @@ Status as of the semifinal submission. "Implemented" means the feature runs in t
 | F2 | Arrival waves and table assignment | Implemented |
 | F3 | Coupon generation (QR token, 6-character code, tear-off stub sheet) | Implemented |
 | F4 | Table scanner with green, red, and yellow results | Implemented |
-| F5 | Atomic one-time hand-over with recorded representative pick-up | Implemented |
+| F5 | Atomic one-time hand-over with recorded representative pick-up; incidents and audit logs per event | Implemented |
 | F6 | Live stock and dashboard | Implemented |
 | F7 | Lost-coupon reissue and token revocation | Implemented |
 | F8 | Reconciliation and report export | Implemented; testing in progress |
