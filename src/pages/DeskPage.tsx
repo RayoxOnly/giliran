@@ -476,31 +476,46 @@ export function DeskPage() {
     setSnapshotError(null);
     setIsPreparingSnapshot(true);
 
-    const { data, error } = await client.rpc('get_offline_table_snapshot', {
-      p_table_token: tableToken,
-    });
-
-    if (error || !data || typeof data !== 'object') {
-      setIsPreparingSnapshot(false);
-      setSnapshotError('Could not download offline snapshot. Please check your connection.');
-      return;
-    }
-
-    const parsed = data as {
-      valid: boolean;
-      event_id?: string;
-      table_id?: string;
-      table_name?: string;
-      tickets?: Omit<OfflineTicket, 'event_id' | 'table_id'>[];
-    };
-
-    if (!parsed.valid || !parsed.table_id || !parsed.event_id) {
-      setIsPreparingSnapshot(false);
-      setSnapshotError('Offline snapshot is unavailable for this table right now.');
-      return;
-    }
-
     try {
+      const { data, error } = await client.rpc('get_offline_table_snapshot', {
+        p_table_token: tableToken,
+      });
+
+      if (error || !data || typeof data !== 'object') {
+        setIsPreparingSnapshot(false);
+        if (
+          error?.code === 'PGRST202' ||
+          error?.message?.includes('Could not find the function')
+        ) {
+          setSnapshotError(
+            'Offline snapshot RPC is not installed on Supabase. Please run migration 005_offline_snapshot_rpc.sql.'
+          );
+        } else if (
+          error?.message &&
+          !/failed to fetch|networkerror|network request failed/i.test(error.message) &&
+          (typeof navigator === 'undefined' || navigator.onLine)
+        ) {
+          setSnapshotError(`Could not download offline snapshot: ${error.message}`);
+        } else {
+          setSnapshotError('Could not download offline snapshot. Please check your connection.');
+        }
+        return;
+      }
+
+      const parsed = data as {
+        valid: boolean;
+        event_id?: string;
+        table_id?: string;
+        table_name?: string;
+        tickets?: Omit<OfflineTicket, 'event_id' | 'table_id'>[];
+      };
+
+      if (!parsed.valid || !parsed.table_id || !parsed.event_id) {
+        setIsPreparingSnapshot(false);
+        setSnapshotError('Offline snapshot is unavailable for this table right now.');
+        return;
+      }
+
       await saveOfflineSnapshot(
         parsed.table_id,
         parsed.event_id,
@@ -509,8 +524,17 @@ export function DeskPage() {
       );
       await navigator.storage?.persist?.();
       await refreshOfflineState(parsed.table_id);
-    } catch {
-      setSnapshotError('Could not save offline snapshot to this device.');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      if (
+        message &&
+        !/failed to fetch|networkerror|network request failed/i.test(message) &&
+        (typeof navigator === 'undefined' || navigator.onLine)
+      ) {
+        setSnapshotError('Could not save offline snapshot to this device.');
+      } else {
+        setSnapshotError('Could not download offline snapshot. Please check your connection.');
+      }
     } finally {
       setIsPreparingSnapshot(false);
     }
