@@ -7,6 +7,7 @@ import {
   Ban,
   Camera,
   CheckCircle2,
+  Clock,
   CloudOff,
   Download,
   Loader2,
@@ -27,6 +28,7 @@ import {
   SkeletonCard,
   StatusBadge,
 } from '../components/ui/MotionPrimitives';
+import { QuickGuideButton } from '../components/ui/QuickGuideModal';
 import {
   clearOfflineTableData,
   offlineDb,
@@ -93,6 +95,10 @@ type DeskCheckResult =
   | {
       status: 'EVENT_NOT_ACTIVE';
       event_status?: string;
+    }
+  | {
+      status: 'RATE_LIMITED';
+      retry_after_seconds?: number;
     }
   | {
       status: 'INVALID_TABLE_LINK';
@@ -328,6 +334,25 @@ export function DeskPage() {
   const [syncConflicts, setSyncConflicts] = useState<SyncConflict[]>([]);
   const [activeOfflineTicket, setActiveOfflineTicket] =
     useState<OfflineTicket | null>(null);
+  const [rateLimitCountdown, setRateLimitCountdown] = useState<number>(0);
+
+  useEffect(() => {
+    if (checkResult?.status === 'RATE_LIMITED') {
+      setRateLimitCountdown(
+        Math.max(1, Math.round(checkResult.retry_after_seconds ?? 300))
+      );
+    } else {
+      setRateLimitCountdown(0);
+    }
+  }, [checkResult]);
+
+  useEffect(() => {
+    if (rateLimitCountdown <= 0) return;
+    const timer = window.setInterval(() => {
+      setRateLimitCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [rateLimitCountdown]);
 
   const html5QrRef = useRef<Html5Qrcode | null>(null);
   const isSyncingRef = useRef<boolean>(false);
@@ -482,7 +507,19 @@ export function DeskPage() {
 
     if (error || !data || typeof data !== 'object') {
       setIsPreparingSnapshot(false);
-      setSnapshotError('Could not download offline snapshot. Please check your connection.');
+      const offlineNow = typeof navigator !== 'undefined' && !navigator.onLine;
+      const errMsg = error?.message?.toLowerCase() ?? '';
+      const isNetworkErr =
+        offlineNow ||
+        errMsg.includes('failed to fetch') ||
+        errMsg.includes('networkerror') ||
+        errMsg.includes('network request failed');
+
+      if (isNetworkErr) {
+        setSnapshotError('No internet connection. Reconnect to download the offline snapshot.');
+      } else {
+        setSnapshotError('Server error: offline snapshot could not be prepared. Contact the Event Admin.');
+      }
       return;
     }
 
@@ -1132,46 +1169,34 @@ export function DeskPage() {
       <header className="sticky top-0 z-20 w-full backdrop-blur-md bg-white/80 border-b border-emerald-900/5">
         <div className="w-full max-w-xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 160 160"
-              role="img"
-              aria-label="GILIRAN"
-              className="w-8 h-8 shrink-0"
-            >
-              <rect width="160" height="160" rx="40" fill="#0E766F" />
-              <g
-                transform="translate(32 32) scale(4)"
-                fill="none"
-                stroke="#fff"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
-                <path d="m9 12 2 2 4-4" />
-              </g>
-            </svg>
+            <img
+              src="/icon.svg"
+              alt="GILIRAN"
+              className="w-8 h-8 shrink-0 rounded-lg shadow-sm"
+            />
             <span className="font-bold text-sm sm:text-base text-slate-900 truncate">
               {context.table_name ?? 'Table'}
             </span>
           </div>
 
-          <div className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-emerald-950/[0.04] border border-emerald-900/10 px-2.5 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
-            {typeof context.remaining_stock === 'number' && (
-              <>
-                <span className="text-slate-500">Stock</span>
-                <AnimatedNumber
-                  value={context.remaining_stock}
-                  className="font-mono font-bold text-[#0F766E]"
-                />
-                <span className="text-slate-300">|</span>
-              </>
-            )}
-            <span className="text-slate-500">Handed</span>
-            <span className="font-mono font-bold text-slate-900">
-              <AnimatedNumber value={handedOverCount} />/{totalAssignedCount}
-            </span>
+          <div className="shrink-0 flex items-center gap-1.5">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-950/[0.04] border border-emerald-900/10 px-2.5 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+              {typeof context.remaining_stock === 'number' && (
+                <>
+                  <span className="text-slate-500">Stock</span>
+                  <AnimatedNumber
+                    value={context.remaining_stock}
+                    className="font-mono font-bold text-[#0F766E]"
+                  />
+                  <span className="text-slate-300">|</span>
+                </>
+              )}
+              <span className="text-slate-500">Handed</span>
+              <span className="font-mono font-bold text-slate-900">
+                <AnimatedNumber value={handedOverCount} />/{totalAssignedCount}
+              </span>
+            </div>
+            <QuickGuideButton role="desk" compact />
           </div>
         </div>
       </header>
@@ -1748,6 +1773,43 @@ export function DeskPage() {
                     className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
                   >
                     Scan Next Coupon
+                  </motion.button>
+                </motion.div>
+              )}
+
+              {checkResult.status === 'RATE_LIMITED' && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.97, x: 0 }}
+                  animate={{ opacity: 1, scale: 1, x: [0, -8, 8, -5, 5, 0] }}
+                  transition={SHAKE_CARD_TRANSITION}
+                  className="rounded-2xl bg-[#FEF3C7] border-2 border-[#D97706] p-4 sm:p-6 shadow-sm space-y-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <Clock className="w-10 h-10 text-[#D97706] shrink-0" />
+                    <div className="min-w-0 space-y-1.5">
+                      <StatusBadge variant="warning" pulse label="Temporarily Locked" />
+                      <h1 className="text-xl sm:text-2xl font-bold text-amber-950 leading-tight">
+                        TOO MANY INVALID CODES
+                      </h1>
+                      <p className="text-sm sm:text-base text-amber-900">
+                        Manual code lookup is temporarily paused for this desk to prevent code guessing.
+                        {rateLimitCountdown > 0
+                          ? ` Wait ${rateLimitCountdown}s, or scan the printed QR code.`
+                          : ' You can try again now.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <motion.button
+                    type="button"
+                    onClick={handleResetToScanner}
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.97 }}
+                    className="btn-tactile w-full h-14 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-base px-5"
+                  >
+                    {rateLimitCountdown > 0
+                      ? `Back to Scanner (${rateLimitCountdown}s)`
+                      : 'Back to Scanner'}
                   </motion.button>
                 </motion.div>
               )}

@@ -9,8 +9,10 @@ import {
   useTransform,
 } from 'framer-motion';
 import {
+  AlertTriangle,
   ArrowRight,
   CalendarCheck,
+  CheckCircle2,
   ClipboardCheck,
   Clock,
   CopyCheck,
@@ -21,8 +23,10 @@ import {
   QrCode,
   RotateCcw,
   ScanLine,
+  Scissors,
   Sparkles,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Logo } from '../components/Logo';
@@ -189,8 +193,13 @@ function StepMiniPreview({ kind }: { kind: (typeof STEPS)[number]['preview'] }) 
   );
 }
 
+type SimState = 'ready' | 'claimed' | 'duplicate' | 'wrong_table';
+
 export function LandingPage() {
-  const [isStubClaimed, setIsStubClaimed] = useState(false);
+  const [simState, setSimState] = useState<SimState>('ready');
+  const [isStubTorn, setIsStubTorn] = useState(false);
+  const [shakeTick, setShakeTick] = useState(0);
+  const isStubClaimed = simState === 'claimed' || simState === 'duplicate';
 
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
@@ -218,8 +227,25 @@ export function LandingPage() {
     pointerY.set(0);
   }
 
+  function selectSimState(next: SimState) {
+    setSimState(next);
+    if (next === 'claimed') {
+      setIsStubTorn(true);
+    } else if (next === 'ready') {
+      setIsStubTorn(false);
+    } else if (next === 'duplicate') {
+      setShakeTick((t) => t + 1);
+    }
+  }
+
   function toggleStubClaimed() {
-    setIsStubClaimed((prev) => !prev);
+    if (simState === 'ready') {
+      selectSimState('claimed');
+    } else if (simState === 'claimed') {
+      selectSimState('duplicate');
+    } else {
+      selectSimState('ready');
+    }
   }
 
   return (
@@ -384,9 +410,18 @@ export function LandingPage() {
               style={{ perspective: 1000 }}
             >
               <motion.div
+                key={`stub-card-${shakeTick}`}
                 initial={{ opacity: 0, scale: 0.96, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                animate={
+                  simState === 'duplicate'
+                    ? { opacity: 1, scale: 1, y: 0, x: [0, -7, 7, -4, 4, 0] }
+                    : { opacity: 1, scale: 1, y: 0, x: 0 }
+                }
+                transition={
+                  simState === 'duplicate'
+                    ? { duration: 0.42, ease: 'easeInOut' }
+                    : { duration: 0.55, delay: 0.15, ease: [0.22, 1, 0.36, 1] }
+                }
                 style={{
                   rotateX,
                   rotateY,
@@ -405,15 +440,15 @@ export function LandingPage() {
                   }
                 }}
                 aria-pressed={isStubClaimed}
-                aria-label={
-                  isStubClaimed
-                    ? 'Sample Pickup Stub K7M4P2, currently Claimed and Locked. Activate to reset.'
-                    : 'Sample Pickup Stub K7M4P2, currently Ready to Claim. Activate to test claim.'
-                }
+                aria-label="Interactive sample pickup coupon K7M4P2. Click to cycle desk verification states."
                 className={`surface-elevated group relative cursor-pointer select-none overflow-hidden rounded-3xl border bg-white shadow-[0_22px_50px_-14px_rgba(15,92,77,0.16)] transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C4D] ${
-                  isStubClaimed
-                    ? 'border-amber-400/70'
-                    : 'border-emerald-950/10 hover:border-[#157F6B]/40'
+                  simState === 'duplicate'
+                    ? 'border-red-400 ring-2 ring-red-200/70'
+                    : simState === 'wrong_table'
+                      ? 'border-amber-400 ring-2 ring-amber-200/70'
+                      : simState === 'claimed'
+                        ? 'border-emerald-400 ring-2 ring-emerald-200/70'
+                        : 'border-emerald-950/10 hover:border-[#157F6B]/40'
                 }`}
               >
                 {/* Holographic / Mint Light Sheen on Pointer Hover */}
@@ -424,42 +459,61 @@ export function LandingPage() {
                 />
 
                 {/* Pass Header */}
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-br from-[#0F5C4D] to-[#157F6B] px-5 py-4 text-white sm:px-6">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-50">
+                <div
+                  className={`relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 py-4 text-white transition-colors duration-300 sm:px-6 ${
+                    simState === 'duplicate'
+                      ? 'bg-gradient-to-br from-red-700 to-red-600'
+                      : simState === 'wrong_table'
+                        ? 'bg-gradient-to-br from-amber-600 to-amber-500'
+                        : 'bg-gradient-to-br from-[#0F5C4D] to-[#157F6B]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/95">
                     <QrCode className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>SAMPLE PICKUP STUB</span>
+                    <span>INTERACTIVE PREVIEW (SIMULATED)</span>
                   </div>
 
                   <AnimatePresence mode="wait">
-                    {isStubClaimed ? (
+                    {simState === 'claimed' && (
                       <motion.span
                         key="claimed"
                         initial={{ opacity: 0, scale: 0.82, y: -4 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.85, y: 4 }}
                         transition={{ type: 'spring', stiffness: 460, damping: 22 }}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/70 bg-slate-900 px-3 py-1 text-xs font-semibold text-amber-300 shadow-sm"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-emerald-800 shadow-sm"
                       >
-                        <svg
-                          viewBox="0 0 20 20"
-                          fill="none"
-                          className="h-3.5 w-3.5 shrink-0 text-amber-300"
-                          aria-hidden="true"
-                        >
-                          <motion.path
-                            d="M4.5 10.5L8.2 14.2L15.5 6.5"
-                            stroke="currentColor"
-                            strokeWidth="2.4"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            initial={{ pathLength: 0 }}
-                            animate={{ pathLength: 1 }}
-                            transition={{ duration: 0.35, ease: 'easeOut', delay: 0.05 }}
-                          />
-                        </svg>
-                        <span>Claimed &amp; Locked</span>
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                        <span>GREEN: Handed Over</span>
                       </motion.span>
-                    ) : (
+                    )}
+                    {simState === 'duplicate' && (
+                      <motion.span
+                        key="duplicate"
+                        initial={{ opacity: 0, scale: 0.82, y: -4 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.85, y: 4 }}
+                        transition={{ type: 'spring', stiffness: 460, damping: 22 }}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-red-700 shadow-sm"
+                      >
+                        <XCircle className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
+                        <span>RED: Already Claimed</span>
+                      </motion.span>
+                    )}
+                    {simState === 'wrong_table' && (
+                      <motion.span
+                        key="wrong_table"
+                        initial={{ opacity: 0, scale: 0.82, y: -4 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.85, y: 4 }}
+                        transition={{ type: 'spring', stiffness: 460, damping: 22 }}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-amber-800 shadow-sm"
+                      >
+                        <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+                        <span>YELLOW: Wrong Table</span>
+                      </motion.span>
+                    )}
+                    {simState === 'ready' && (
                       <motion.span
                         key="ready"
                         initial={{ opacity: 0, scale: 0.88, y: -4 }}
@@ -547,8 +601,12 @@ export function LandingPage() {
                   />
                 </div>
 
-                {/* Pass Details & Interactive Hint */}
-                <div className="relative z-10 space-y-4 px-5 pt-4 pb-5 sm:px-6">
+                {/* Pass Details & Interactive Desk Result Simulator */}
+                <motion.div
+                  animate={isStubTorn ? { y: 4, opacity: 0.92 } : { y: 0, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                  className="relative z-10 space-y-3.5 px-5 pt-4 pb-5 sm:px-6"
+                >
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div className="min-w-0">
                       <div className="text-xs font-medium text-[#475569]">
@@ -561,39 +619,91 @@ export function LandingPage() {
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-medium text-[#475569]">
-                        Allocation
+                        Committee Stub
                       </div>
-                      <div className="mt-0.5 font-semibold text-[#0F172A]">
-                        1 Supply Pack
+                      <div className="mt-0.5 flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                        <Scissors className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+                        <span>{isStubTorn ? 'Torn & Boxed' : 'Attached (#042)'}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-950/10 pt-3">
-                    <span className="text-xs font-medium text-[#475569]">
-                      Click pass to test claim
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                        isStubClaimed
-                          ? 'bg-slate-100 text-slate-700'
-                          : 'bg-[#E6F4F1] text-[#0F5C4D]'
+                  {/* Live feedback strip */}
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={simState}
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18 }}
+                      className={`rounded-xl border px-3 py-2 text-xs font-medium ${
+                        simState === 'claimed'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                          : simState === 'duplicate'
+                            ? 'border-red-200 bg-red-50 text-red-900'
+                            : simState === 'wrong_table'
+                              ? 'border-amber-200 bg-amber-50 text-amber-900'
+                              : 'border-slate-200 bg-slate-50 text-slate-700'
                       }`}
                     >
-                      {isStubClaimed ? (
-                        <>
-                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Tap to reset</span>
-                        </>
-                      ) : (
-                        <>
-                          <ScanLine className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Simulate scan</span>
-                        </>
-                      )}
-                    </span>
+                      {simState === 'ready' && 'Tap a state below to preview how volunteers see Green, Red, or Yellow at the desk.'}
+                      {simState === 'claimed' && 'Atomic claim locked in ledger • Stock −1 • Physical stub torn as backstop.'}
+                      {simState === 'duplicate' && 'Blocked! Already collected at Table 1 (09:34) — do not hand over a second package.'}
+                      {simState === 'wrong_table' && 'Assigned to Table 2 (RT 05) — volunteer directs recipient to the right desk.'}
+                    </motion.div>
+                  </AnimatePresence>
+
+                  {/* Simulator controls (stopPropagation so card click doesn't double-fire) */}
+                  <div
+                    className="grid grid-cols-2 gap-1.5 border-t border-emerald-950/10 pt-3 sm:grid-cols-4"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => selectSimState('claimed')}
+                      className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${
+                        simState === 'claimed'
+                          ? 'bg-emerald-600 text-white shadow-sm'
+                          : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                      }`}
+                    >
+                      <ScanLine className="h-3 w-3" aria-hidden="true" />
+                      Valid
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectSimState('duplicate')}
+                      className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${
+                        simState === 'duplicate'
+                          ? 'bg-red-600 text-white shadow-sm'
+                          : 'bg-red-50 text-red-800 hover:bg-red-100'
+                      }`}
+                    >
+                      <XCircle className="h-3 w-3" aria-hidden="true" />
+                      Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectSimState('wrong_table')}
+                      className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${
+                        simState === 'wrong_table'
+                          ? 'bg-amber-600 text-white shadow-sm'
+                          : 'bg-amber-50 text-amber-900 hover:bg-amber-100'
+                      }`}
+                    >
+                      <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                      Wrong Desk
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectSimState('ready')}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-slate-100 px-2 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-200"
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      Reset
+                    </button>
                   </div>
-                </div>
+                </motion.div>
               </motion.div>
             </div>
           </div>
