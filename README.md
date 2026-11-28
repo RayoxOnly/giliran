@@ -14,8 +14,7 @@
 | Item | Value |
 | --- | --- |
 | URL | https://giliran.rayox.dev/ |
-| Demo admin account | `admintest@gmail.com` |
-| Demo password | `admin123` |
+| Demo admin credentials | Demo credentials are shared with judges via a secure channel. |
 
 The demo account holds **synthetic data only**. Do not enter real recipient data in the demo.
 
@@ -37,7 +36,7 @@ The demo is shared, so another visitor may already have claimed `S359FR`. If it 
 
 | Event | What it shows |
 | --- | --- |
-| Qurban Demo (100 families) | An active event with seven workflow tabs: Recipients, Waves & Tables, Coupons, Stock, Incidents, Audit Logs, and Reconcile & Close |
+| Qurban Demo (100 families) | An active event with seven workflow tabs: Recipients, Waves & Tables, Coupons, Stock, Incidents, Audit Logs, and Reconcile & Close (including representative pick-up list and interactive Quick Guide) |
 
 Suggested walkthrough for judges:
 
@@ -45,32 +44,32 @@ Suggested walkthrough for judges:
 2. Create an event, import a recipient CSV, and generate coupons.
 3. Open the table scanner (`/desk?t=TABLE_TOKEN`) on a phone and scan or type a coupon code.
 4. Scan the same coupon again, or from a second device, to see the red (already collected) result.
-5. Check stock and the reconciliation report from the admin side.
+5. Check stock, representative pick-ups, and the reconciliation report from the admin side.
 
 ## Feature status
 
-Status as of the semifinal submission. "Implemented" means the feature runs in the hosted prototype.
+This table mirrors [`STATUS.md`](./STATUS.md) (single source of truth). **Implemented** means the feature runs in the hosted prototype and passed recorded verification; **In Testing** means the feature runs with a documented edge-case limitation or ongoing verification.
 
 | ID | Feature | Status |
 | --- | --- | --- |
-| F1 | Event setup and CSV import (duplicate and empty-row checks) | Implemented |
-| F2 | Arrival waves and table assignment | Implemented |
-| F3 | Coupon generation (QR token, 6-character code, tear-off stub sheet) | Implemented |
-| F4 | Table scanner with green, red, and yellow results | Implemented |
-| F5 | Atomic one-time hand-over with recorded representative pick-up; incidents and audit logs per event | Implemented |
-| F6 | Live stock and dashboard | Implemented |
-| F7 | Lost-coupon reissue and token revocation | Implemented |
-| F8 | Reconciliation and report export | Implemented; testing in progress |
-| F9 | Offline table snapshots and sync | Implemented; testing in progress |
+| F1 | Event setup and CSV import (duplicate and empty-row checks) | **Implemented** |
+| F2 | Arrival waves and table assignment | **Implemented** |
+| F3 | Coupon generation (QR token via `qrcode.react`, 6-character code, tear-off stub sheet) | **Implemented** |
+| F4 | Table scanner (`html5-qrcode`) with green, red, and yellow results + text labels & rate-limit (`006`) | **Implemented** |
+| F5 | Atomic one-time hand-over with append-only ledger (`007`), recorded representative pick-up (`008`), incidents, and audit logs (named staff per session planned for Final Day) | **Implemented** |
+| F6 | Live stock and dashboard | **Implemented** |
+| F7 | Lost-coupon reissue and token revocation | **Implemented** |
+| F8 | Three-way reconciliation with CSV export, representative list, and printable donor summary (no automatic PDF export) | **Implemented** |
+| F9 | Offline table snapshots and sync queue (8/9 cross-device steps passed; see Known Limitations) | **In Testing** |
 
 ## Pages
 
 | Route | Description |
 | --- | --- |
-| `/` | Landing page with a short description of GILIRAN, the workflow, and the admin sign-in button. Works without Supabase configuration. |
-| `/login` | Sign in and sign up for event admins (Supabase Auth). |
-| `/admin/events` | **My Events**, a protected route available only after sign-in. |
-| `/desk` | Table scanner for QR or coupon code, opened with `?t=TABLE_TOKEN` (no login). |
+| `/` | Landing page with interactive workflow preview (labeled simulated), quick overview, and admin sign-in button. Works without Supabase configuration. |
+| `/login` | Split-screen sign in and sign up for event admins (Supabase Auth). |
+| `/admin/events` | **My Events**, a protected route available only after sign-in, with interactive Quick Guide and representative pick-up table in Reconcile & Close. |
+| `/desk` | Table scanner for QR or coupon code, opened with `?t=TABLE_TOKEN` (no login), with Quick Guide and offline snapshot controls. |
 | `/ticket` | Public digital ticket, opened with `?t=TICKET_TOKEN` (no login). |
 
 ## How it works
@@ -82,19 +81,19 @@ Set up -> Plan -> Verify -> Hand over -> Reconcile
 1. **Set up:** the admin creates an event and imports the recipient CSV.
 2. **Plan:** the system proposes arrival waves; the admin assigns tables and prints coupons.
 3. **Verify:** table staff scan or type the code and see **green** (allowed), **red** (already collected), or **yellow** (wrong table). Every result also has a text label, so it never depends on colour alone.
-4. **Hand over:** staff press "Handed over". A database function performs the claim atomically, so two devices cannot both succeed. Staff tear off the physical stub.
-5. **Reconcile:** stubs, the digital ledger, and the physical stock count are compared in one report.
+4. **Hand over:** staff press "Handed over". A PostgreSQL database function (`claim_ticket`) performs the claim atomically, so two devices cannot both succeed. Staff tear off the physical stub.
+5. **Reconcile:** stubs, the digital ledger (including representative pick-ups), and the physical stock count are compared in one view, with CSV reconciliation export and a printable donor summary.
 
-Exceptions: a lost coupon is reissued and the old token revoked; a representative pick-up records the collector's name and relation.
+Exceptions: a lost coupon is reissued and the old token revoked; a representative pick-up records the collector's name (`collector_name`).
 
-Fraud is physically prevented and digitally flagged, not eliminated.
+Fraud is deterred and flagged, not eliminated.
 
 ## Tech stack
 
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS (PWA with service worker and web manifest)
-- **Offline:** IndexedDB via Dexie (table snapshots and a sync queue)
-- **Backend:** Supabase (Auth, PostgreSQL with row-level security, database functions for atomic claims)
-- **QR:** QR code libraries for generation and in-browser scanning
+- **Offline:** IndexedDB via Dexie.js (table snapshots and a sync queue)
+- **Backend:** Supabase (Auth, PostgreSQL with row-level security, `claim_ticket` RPC for atomic claims, production migrations `001`–`008`)
+- **QR:** `qrcode.react` (coupon QR generation) and `html5-qrcode` (in-browser camera scanning)
 - **Hosting:** Vercel (frontend), Supabase (backend)
 
 The product contains **no AI feature**.
@@ -170,44 +169,47 @@ The project includes [`vercel.json`](https://github.com/RayoxOnly/giliran/blob/m
 
 ## Testing and validation
 
-Early tests were run by the team on the hosted prototype with **synthetic data** and a small number of users. They are early indications, not a substitute for a real event.
+Early tests were run by the team on the hosted prototype and Supabase staging with **synthetic data** and a small number of users. They are early indications, not a substitute for a real-event pilot.
 
 | Test | Result |
 | --- | --- |
-| Atomic claim: several devices claim the same coupon at the same moment | Passed; only one claim succeeded |
-| Fraud scenarios: copied coupon, wrong table, revoked token, lost coupon, representative pick-up | Passed; each case gave the intended result |
-| Usability: four first-time, non-technical users | All four were able to use the app |
+| Atomic claim (parallel load test against Supabase PostgreSQL) | **PASS** — 50 synthetic tickets × 10 concurrent `claim_ticket` calls (**500 total RPCs**) yielded **50 `SUCCESS`**, **450 `ALREADY_CLAIMED`**, **0 double winners**, **0 errors**, consistent stock decrement (`60 → 10`), and **idempotency PASS** ([`docs/tests/parallel-claim-2026-11-28.json`](./docs/tests/parallel-claim-2026-11-28.json)). |
+| Fraud, rate-limit & ledger hardening | Migrations `006` (per-table manual rate-limit: 10 invalid attempts/60s → 5-min block), `007` (append-only `handovers` triggers & `ON DELETE RESTRICT`), and `008` (representative view in Reconcile & Close) merged to `main` and live in Supabase Production; green/red/yellow & representative flows verified on `giliran.rayox.dev`. |
+| Usability (four first-time, non-technical users) | **PASS** — 4/4 participants completed all **20/20** mobile tasks independently without assistance (8–33s per task, overall average **16.0s** on synthetic data). |
+| Cross-device offline sync (Android Chrome & iOS Safari) | **8/9 steps passed** on both Android Chrome and iOS Safari with zero duplicate syncs. *Documented limitation (Step 5):* scanning another table's coupon while offline returns Red (`COUPON NOT FOUND`) instead of Yellow (`WRONG TABLE`) because local IndexedDB snapshots store active-table tokens only. |
+| Controlled 30-package simulation (Manual Paper/Excel vs. GILIRAN) | **Measured (team-run simulation on synthetic data, not a field pilot):** GILIRAN cut total time by **61%** (`27m 55s → 10m 55s`), halved per-recipient time (`37s → 18s`), cut reconciliation time by **81%** (`9m 15s → 1m 45s`), with **0 undetected errors** (vs. 1 missed on paper). |
 
-Still in progress: testing of the report (F8) and offline mode (F9) across devices.
+Planned: a small real-event pilot (~100 packages). Telkom University mosque management expressed verbal interest during an in-person conversation; no pilot is agreed yet.
 
-Planned: a labeled simulation with at least 30 participants (manual vs GILIRAN), and a small real-event pilot. Telkom University mosque management expressed interest during an in-person conversation; no pilot is agreed yet.
-
-Targets that have **not** been measured yet: faster import-to-report than manual recap, and stock variance of 1% or less.
+Real-event queue-time improvements remain **unmeasured in live community deployments** (only measured in our controlled 30-package team simulation).
 
 ## Known limitations
 
-- Offline behavior can differ between phones and browsers; cross-device testing is still in progress.
+- **Offline cross-table classification:** When completely offline, scanning a coupon assigned to another table returns Red (`COUPON NOT FOUND`) instead of Yellow (`WRONG TABLE`) because per-table IndexedDB snapshots store only active-table tokens for storage efficiency and data minimization. Resolves accurately once reconnected.
+- No `staff_id` / named staff attribution per session recorded in `handovers` yet (Final Day task 1).
+- No auditor role and no read-only donor link without PII yet (Final Day task 2).
+- No dedicated admin screen to resolve offline sync conflicts yet (Final Day task 3).
+- No automatic PDF export (uses CSV reconciliation export and printable donor summary).
 - Validation so far uses synthetic data; there is no real-event measurement yet.
 - Out of scope: eligibility decisions (the organizer's list is the source of truth), payments, identity-card scanning, and native mobile apps.
-- A copied coupon used first can turn away the real recipient. Mitigation: staff see the recipient name on a green result, conflicts are flagged, and the coupon is revoked and reissued.
 
 ## Privacy and data
 
-- Only a name and the fields the organizer already holds are collected; no identity-card images.
+- Only minimal organizer-provided fields (`name`, `group_id`, optional `phone` and `family_size`) are collected; no identity-card numbers or images.
 - Access is limited by role and event through row-level security; data is sent over HTTPS.
-- Organizers can delete recipient personal data after the final report.
+- Organizers can close events with data retention controls (`close_event_with_retention` mode `anonymize` replaces names with `Recipient #001`, clears phone numbers, and revokes all desk links).
 - Demonstrations use synthetic data. Real use requires the organizer's own consent and notice.
 
 ## Third-party resources
 
-React, Vite, Tailwind CSS, Dexie, Supabase (PostgreSQL, Auth), and QR code libraries are used under their public licenses. The solution design, data model, claim logic, and application are developed by the registered team members.
+React, Vite, Tailwind CSS, Dexie.js, Supabase (PostgreSQL, Auth, RLS), `qrcode.react`, and `html5-qrcode` are used under their public licenses. The solution design, data model, claim logic, and application are developed by the registered team members.
 
 ## AI assistance disclosure
 
 | Tool | Role |
 | --- | --- |
-| Antigravity (Google) | AI coding assistant that helps with programming. The team reviews and tests the code and remains responsible for all of it. |
-| Claude (Anthropic) | Brainstorming ideas, helping draft the proposal, and checking it for consistency with the handbook. |
+| Antigravity (Google) | AI coding assistant used to draft SQL migrations, test scripts, and frontend updates. The team reviews, tests in staging, and remains responsible for all code. |
+| Claude / ChatGPT | Assisting with proposal structuring, English copy-editing, and consistency checks against the rubric. |
 
 The product itself contains no AI feature.
 
@@ -215,18 +217,21 @@ The product itself contains no AI feature.
 
 | Member | Role | Contribution |
 | --- | --- | --- |
-| Adhika Ilman Nurhury (leader) | Project lead, proposal, video, workflow | Leads the project, writes the proposal with Sebastiano, produces the team video, designs the workflow, supports coding |
-| Sebastiano Van Mora Hasugian | Proposal and documentation | Co-writes the proposal, maintains references, evidence, and documentation, supports test scenarios |
-| Rayhan Anda Zirfa | Backend | Database schema, row-level security, atomic claim function, ledger, reconciliation logic |
-| Ardhika Raditya | Frontend | Admin screens, table scanner, green/red/yellow feedback, hand-over usability |
+| Adhika Ilman Nurhury (leader) | Project lead, proposal, video, workflow | Leads the project, writes the proposal with Sebastiano, produces the team video, designs the workflow, supports coding & parallel load testing |
+| Sebastiano Van Mora Hasugian | Proposal and documentation | Co-writes the proposal, maintains `STATUS.md`, references, competitive research, and documentation |
+| Rayhan Anda Zirfa | Backend | Database schema, row-level security, atomic claim function, append-only ledger hardening (`006`–`008`), reconciliation logic |
+| Ardhika Raditya | Frontend & QA | Admin screens, table scanner, green/red/yellow feedback, cross-device offline & usability testing, screenshots |
 
-## Versions (Final Day)
+## Versions & Final Day plan
 
-To be filled in at check-in and at the cutoff, as required by the competition handbook.
+Starting point for Final Day is tag `semifinal-v1`. Planned Final Day tasks:
+1. Named staff attribution per session in the `handovers` ledger.
+2. Read-only auditor/donor link without PII.
+3. Admin offline conflict resolution screen.
 
 | Item | Value |
 | --- | --- |
-| Starting version (commit or tag) | `TBD at Final Day check-in` |
+| Starting version (commit or tag) | `semifinal-v1` (to be tagged at Code Freeze) |
 | Final version (commit or tag) | `TBD at cutoff` |
 | Changes made during the Final Day session | `TBD` |
 
