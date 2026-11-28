@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Logo } from '../components/Logo';
+import { AmbientParticleCanvas } from '../components/ui/AmbientParticleCanvas';
 
 const MotionLink = motion.create(Link);
 
@@ -278,12 +279,13 @@ export function LandingPage() {
           aria-labelledby="hero-heading"
           className="relative overflow-hidden border-b border-emerald-950/5 bg-[#F6F9F8]"
         >
-          {/* Ambient Animated Soft Emerald Radial Glow + .bg-dot-grid */}
+          {/* Ambient Animated Soft Emerald Radial Glow + Interactive Particle Network */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden"
           >
             <div className="bg-dot-grid absolute inset-0 bg-[radial-gradient(rgba(15,92,77,0.11)_1px,transparent_1px)] opacity-70 [background-size:22px_22px]" />
+            <AmbientParticleCanvas />
             <motion.div
               animate={{
                 scale: [1, 1.08, 1],

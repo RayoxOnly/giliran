@@ -3,13 +3,34 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Compass, X } from 'lucide-react';
 
-export type GuideRole = 'admin' | 'desk';
+export type GuideRole = 'events' | 'admin' | 'desk';
 
 interface TourStep {
   selector: string;
   title: string;
   description: string;
 }
+
+const EVENTS_TOUR_STEPS: TourStep[] = [
+  {
+    selector: '[data-tour="events-create"]',
+    title: '1. Create a Distribution Event',
+    description:
+      'Start a new closed aid distribution (zakat, qurban, or charity packages) by setting the event name, date, total package stock, and table count.',
+  },
+  {
+    selector: '[data-tour="events-list"]',
+    title: '2. Open Any Event Workspace',
+    description:
+      'Click an event card to manage its recipient CSV, arrival waves, printable QR coupons, live stock, and three-way reconciliation.',
+  },
+  {
+    selector: '[data-tour="tour-trigger"]',
+    title: '3. Replay Tour Anytime',
+    description:
+      'Click this Tour button whenever you want a quick guided walkthrough of this page.',
+  },
+];
 
 const ADMIN_TOUR_STEPS: TourStep[] = [
   {
@@ -25,22 +46,34 @@ const ADMIN_TOUR_STEPS: TourStep[] = [
       'Watch total quota, issued coupons, claimed handovers, and remaining stock update in real time as volunteers scan.',
   },
   {
-    selector: '[data-tour="admin-tabs"]',
-    title: '3. Follow the 7 Workflow Tabs',
+    selector: '#tab-recipients',
+    title: '3. Import & Validate Recipients CSV',
     description:
-      'Move left-to-right: import Recipients CSV, assign Waves & Tables, print Coupons, monitor Stock & Incidents, then Reconcile & Close.',
+      'Upload your recipient list here—GILIRAN automatically flags duplicate names and incomplete rows before coupons exist.',
+  },
+  {
+    selector: '#tab-waves',
+    title: '4. Assign Waves, Tables & Desk Links',
+    description:
+      'Balance arrival waves across tables and copy each table’s unique desk link for volunteers (no volunteer login required).',
+  },
+  {
+    selector: '#tab-coupons',
+    title: '5. Print QR + 6-Char Coupons & Reissue',
+    description:
+      'Generate printable A4 coupons with tear-off stubs. If a recipient loses a slip, revoke the old token and reissue a replacement here.',
+  },
+  {
+    selector: '#tab-reconcile',
+    title: '6. Three-Way Reconciliation & Closure',
+    description:
+      'Compare digital handovers, physical torn stubs, and remaining stock, review representative pick-ups, export CSV, and close with anonymization.',
   },
   {
     selector: '[data-tour="admin-panel"]',
-    title: '4. Your Active Workspace',
+    title: '7. Active Workspace Panel',
     description:
-      'Everything for the selected step happens right here—including duplicate CSV checks, desk link sharing, and 3-way reconciliation.',
-  },
-  {
-    selector: '[data-tour="tour-trigger"]',
-    title: '5. Replay Anytime',
-    description:
-      'Need a refresher later? Click this Tour button anytime to walk through the controls again.',
+      'Everything for the currently selected tab runs right here. You can replay this tour anytime from the Tour button above.',
   },
 ];
 
@@ -89,7 +122,12 @@ export function QuickGuideButton({
   compact?: boolean;
   autoStart?: boolean;
 }) {
-  const steps = role === 'admin' ? ADMIN_TOUR_STEPS : DESK_TOUR_STEPS;
+  const steps =
+    role === 'events'
+      ? EVENTS_TOUR_STEPS
+      : role === 'admin'
+        ? ADMIN_TOUR_STEPS
+        : DESK_TOUR_STEPS;
   const [open, setOpen] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [rect, setRect] = useState<SpotlightRect | null>(null);
