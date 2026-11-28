@@ -175,9 +175,9 @@ Early tests were run by the team on the hosted prototype and Supabase staging wi
 | --- | --- |
 | Atomic claim (parallel load test against Supabase PostgreSQL) | **PASS** — 50 synthetic tickets × 10 concurrent `claim_ticket` calls (**500 total RPCs**) yielded **50 `SUCCESS`**, **450 `ALREADY_CLAIMED`**, **0 double winners**, **0 errors**, consistent stock decrement (`60 → 10`), and **idempotency PASS** ([`docs/tests/parallel-claim-2026-11-28.json`](./docs/tests/parallel-claim-2026-11-28.json)). |
 | Fraud, rate-limit & ledger hardening | Migrations `006` (per-table manual rate-limit: 10 invalid attempts/60s → 5-min block), `007` (append-only `handovers` triggers & `ON DELETE RESTRICT`), and `008` (representative view in Reconcile & Close) merged to `main` and live in Supabase Production; green/red/yellow & representative flows verified on `giliran.rayox.dev`. |
-| Usability (four first-time, non-technical users) | **PASS** — 4/4 participants completed all **20/20** mobile tasks independently without assistance (8–33s per task, overall average **16.0s** on synthetic data). |
-| Cross-device offline sync (Android Chrome & iOS Safari) | **8/9 steps passed** on both Android Chrome and iOS Safari with zero duplicate syncs. *Documented limitation (Step 5):* scanning another table's coupon while offline returns Red (`COUPON NOT FOUND`) instead of Yellow (`WRONG TABLE`) because local IndexedDB snapshots store active-table tokens only. |
-| Controlled 30-package simulation (Manual Paper/Excel vs. GILIRAN) | **Measured (team-run simulation on synthetic data, not a field pilot):** GILIRAN cut total time by **61%** (`27m 55s → 10m 55s`), halved per-recipient time (`37s → 18s`), cut reconciliation time by **81%** (`9m 15s → 1m 45s`), with **0 undetected errors** (vs. 1 missed on paper). |
+| Usability (four first-time, non-technical users) | **PASS** — 4/4 student volunteers outside the dev workflow completed all **20/20** mobile tasks independently without assistance (`8–33 s` per task, overall mean **16.0 s** on synthetic data; [`docs/tests/usability-and-offline-2026-11-28.md`](./docs/tests/usability-and-offline-2026-11-28.md)). |
+| Cross-device offline sync (Android Chrome & iOS Safari) | **8/9 steps passed** on both Android Chrome and iOS Safari with zero duplicate syncs ([`docs/tests/usability-and-offline-2026-11-28.md`](./docs/tests/usability-and-offline-2026-11-28.md)). *Open failure (Step 5, scheduled for 7–16 Dec fix):* scanning another table's coupon while offline returns Red (`COUPON NOT FOUND`) instead of Yellow (`WRONG TABLE`) because local IndexedDB snapshots store active-table coupons only. |
+| Controlled 30-package simulation (Manual Paper/Excel vs. GILIRAN) | **Measured (team-run internal simulation on synthetic data, not a field pilot; excludes CSV setup & printing):** Combined time fell **61%** (`27m 55s → 10m 55s`): desk serving `18m 40s (37.3s/pkg) → 9m 10s (18.3s/pkg)`, reconciliation `9m 15s → 1m 45s` (**-81%**), missed errors `1 vs. 0` ([`docs/tests/simulation-30pkg-2026-11-28.md`](./docs/tests/simulation-30pkg-2026-11-28.md)). *Note:* Our 10 Nov abstract planned a simulation with ≥30 live participants; due to semifinal build time constraints, that counterbalanced ≥30-participant session is rescheduled to 7–16 Dec. |
 
 Planned: a small real-event pilot (~100 packages). Telkom University mosque management expressed verbal interest during an in-person conversation; no pilot is agreed yet.
 
@@ -206,12 +206,12 @@ React, Vite, Tailwind CSS, Dexie.js, Supabase (PostgreSQL, Auth, RLS), `qrcode.r
 
 ## AI assistance disclosure
 
-| Tool | Role |
+| Tool | Role & Team Verification Responsibility |
 | --- | --- |
-| Antigravity (Google) | AI coding assistant used to draft SQL migrations, test scripts, and frontend updates. The team reviews, tests in staging, and remains responsible for all code. |
-| Claude / ChatGPT | Assisting with proposal structuring, English copy-editing, and consistency checks against the rubric. |
+| Antigravity (Google) | AI coding assistant used across initial prototype scaffolding and semifinal hardening to draft React/TypeScript frontend components, PostgreSQL schema and RPC migrations (`001`–`008`), and the Node.js parallel load-test script based on the team's workflow and schema specifications. Rayhan reviewed, tested in staging, and deployed all SQL migrations and RLS policies; Ardhika and Adhika reviewed, edited, and verified all frontend screens and test scripts. |
+| Claude (Anthropic) & ChatGPT (OpenAI) | Used to structure proposal sections, copy-edit English prose, format test templates, and run rubric/consistency audits against the handbook and abstract. The team supplied all survey data, interview notes, stopwatch measurements, and design decisions, and reviewed every line. |
 
-The product itself contains no AI feature.
+GILIRAN itself contains no AI features inside the product. Identical AI assistance disclosure is published in the semifinal proposal (§7.3).
 
 ## Team contributions
 
