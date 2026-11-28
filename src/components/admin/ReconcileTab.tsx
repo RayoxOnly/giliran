@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
@@ -37,6 +37,16 @@ export interface ReconcileTabProps {
   incidents: Incident[];
   auditLogs: AuditLog[];
   onRefresh: () => Promise<void>;
+}
+
+interface RepresentativeHandoverRow {
+  handover_id: string;
+  claimed_at: string;
+  table_name: string;
+  collector_name: string;
+  recipient_name: string;
+  stub_number: number;
+  code_6: string;
 }
 
 function getDefaultRetentionEndDate(eventDate: string): string {
@@ -110,6 +120,36 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
   const [closing, setClosing] = useState<boolean>(false);
   const [closeError, setCloseError] = useState<string | null>(null);
   const [closeSuccess, setCloseSuccess] = useState<string | null>(null);
+  const [repRows, setRepRows] = useState<RepresentativeHandoverRow[]>([]);
+  const [loadingRepRows, setLoadingRepRows] = useState<boolean>(false);
+  const [repError, setRepError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return;
+    let cancelled = false;
+
+    const fetchRepresentatives = async () => {
+      setLoadingRepRows(true);
+      setRepError(null);
+      const { data, error } = await client.rpc('get_representative_handovers', {
+        p_event_id: event.id,
+      });
+      if (cancelled) return;
+      if (error) {
+        setRepError(error.message);
+        setRepRows([]);
+      } else {
+        setRepRows((data as RepresentativeHandoverRow[]) ?? []);
+      }
+      setLoadingRepRows(false);
+    };
+
+    void fetchRepresentatives();
+    return () => {
+      cancelled = true;
+    };
+  }, [event.id, handovers.length]);
 
   const isClosed = event.status === 'closed';
 
@@ -497,7 +537,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
 
           {/* Three Numbers Comparison Strip */}
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm">
+            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F766E]/40 hover:shadow-md">
               <div className="text-base font-medium text-slate-600">
                 1. Digital Handovers
               </div>
@@ -509,7 +549,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
               </div>
             </div>
 
-            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm">
+            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F766E]/40 hover:shadow-md">
               <div className="text-base font-medium text-slate-600">
                 2. Physical Torn Stubs
               </div>
@@ -525,7 +565,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
               </div>
             </div>
 
-            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm">
+            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F766E]/40 hover:shadow-md">
               <div className="text-base font-medium text-slate-600">
                 3. Physical Outbound
               </div>
@@ -774,7 +814,7 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
               </div>
             </div>
 
-            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm">
+            <div className="w-full min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-400/60 hover:shadow-md">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-700">
                   Out-of-Wave Handovers
@@ -786,6 +826,76 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
               </div>
             </div>
           </div>
+
+          {representativePickupsCount > 0 && (
+            <div className="animate-pop-in mt-5 rounded-xl border border-teal-200/80 bg-teal-50/40 p-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <UserCheck className="h-4 w-4 text-[#0F766E]" />
+                  <span>
+                    Recorded Representative Pick-ups ({repRows.length || representativePickupsCount})
+                  </span>
+                </div>
+                <span className="text-xs font-medium text-slate-500">
+                  Admin-only audit trace
+                </span>
+              </div>
+              {loadingRepRows ? (
+                <p className="text-sm text-slate-500">Loading representative list...</p>
+              ) : repError ? (
+                <p className="text-sm text-red-600">{repError}</p>
+              ) : (
+                <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-200/80 bg-white">
+                  <table className="w-full text-left text-sm">
+                    <thead className="sticky top-0 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                      <tr>
+                        <th className="px-3 py-2">Time</th>
+                        <th className="px-3 py-2">Table</th>
+                        <th className="px-3 py-2">Representative</th>
+                        <th className="px-3 py-2">Recipient</th>
+                        <th className="px-3 py-2">Coupon</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {repRows.length > 0
+                        ? repRows.map((row) => (
+                            <tr key={row.handover_id} className="hover:bg-teal-50/40">
+                              <td className="px-3 py-2 whitespace-nowrap font-mono text-xs text-slate-500">
+                                {formatDateTime(row.claimed_at)}
+                              </td>
+                              <td className="px-3 py-2 text-slate-700">{row.table_name}</td>
+                              <td className="px-3 py-2 font-semibold text-[#0F766E]">
+                                {row.collector_name}
+                              </td>
+                              <td className="px-3 py-2 text-slate-700">{row.recipient_name}</td>
+                              <td className="px-3 py-2 font-mono text-xs text-slate-600">
+                                #{row.stub_number} ({row.code_6})
+                              </td>
+                            </tr>
+                          ))
+                        : traceRows
+                            .filter((row) => row.isRepresentative)
+                            .map((row) => (
+                              <tr key={row.id} className="hover:bg-teal-50/40">
+                                <td className="px-3 py-2 whitespace-nowrap font-mono text-xs text-slate-500">
+                                  {formatDateTime(row.claimedAt)}
+                                </td>
+                                <td className="px-3 py-2 text-slate-700">{row.tableName}</td>
+                                <td className="px-3 py-2 font-semibold text-[#0F766E]">
+                                  {row.collector}
+                                </td>
+                                <td className="px-3 py-2 text-slate-500">—</td>
+                                <td className="px-3 py-2 font-mono text-xs text-slate-600">
+                                  {row.stubLabel}
+                                </td>
+                              </tr>
+                            ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Section 3: PII-Free Exports */}

@@ -19,6 +19,7 @@ import {
   SkeletonList,
   StatusBadge,
 } from '../components/ui/MotionPrimitives';
+import { QuickGuideButton } from '../components/ui/QuickGuideModal';
 import { AuditLogsTab } from '../components/admin/AuditLogsTab';
 import { CouponsTab } from '../components/admin/CouponsTab';
 import { IncidentsTab } from '../components/admin/IncidentsTab';
@@ -339,6 +340,7 @@ export function AdminEventWorkspacePage() {
 
             {event && (
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
+                <QuickGuideButton role="admin" />
                 <button
                   type="button"
                   onClick={() => void refreshData()}
