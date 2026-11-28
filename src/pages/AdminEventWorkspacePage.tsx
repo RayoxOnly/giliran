@@ -357,6 +357,7 @@ export function AdminEventWorkspacePage() {
                 <div
                   role="group"
                   aria-label="Event status"
+                  data-tour="admin-status"
                   className="surface-soft inline-flex min-w-0 rounded-xl p-1"
                 >
                   {TOGGLEABLE_STATUSES.map((option) => {
@@ -480,6 +481,7 @@ export function AdminEventWorkspacePage() {
           <>
             <section
               aria-label="Event distribution summary"
+              data-tour="admin-kpis"
               className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 print:hidden"
             >
               <div className="surface-elevated min-w-0 rounded-2xl p-4 sm:p-5">
@@ -555,7 +557,7 @@ export function AdminEventWorkspacePage() {
               </div>
             </section>
 
-            <nav aria-label="Event setup steps" className="mb-6 print:hidden">
+            <nav aria-label="Event setup steps" data-tour="admin-tabs" className="mb-6 print:hidden">
               <div
                 role="tablist"
                 aria-label="Event workspace steps"
@@ -597,6 +599,7 @@ export function AdminEventWorkspacePage() {
               role="tabpanel"
               id={`panel-${activeTab}`}
               aria-labelledby={`tab-${activeTab}`}
+              data-tour="admin-panel"
             >
               <AnimatePresence mode="wait">
                 <motion.div

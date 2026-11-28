@@ -21,6 +21,7 @@ import {
   StatusBadge,
   type StatusBadgeVariant,
 } from '../components/ui/MotionPrimitives';
+import { QuickGuideButton } from '../components/ui/QuickGuideModal';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Event, EventStatus, ServiceTableInsert } from '../types/database';
 
@@ -314,6 +315,7 @@ export function AdminEventsPage() {
           </Link>
 
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+            <QuickGuideButton role="events" />
             {userEmail && (
               <span className="surface-soft max-w-full truncate rounded-xl px-3 py-2 text-sm font-medium text-slate-700 sm:px-4 sm:text-base">
                 {userEmail}
@@ -370,15 +372,17 @@ export function AdminEventsPage() {
 
           <motion.button
             type="button"
+            data-tour="events-create"
+            whileHover={{ y: -1 }}
             whileTap={{ scale: 0.97 }}
             onClick={openCreateModal}
-            className="btn-tactile inline-flex min-h-[56px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0F5C4D] to-[#157F6B] px-6 text-base font-bold text-white shadow-sm transition-all hover:from-[#0C4D40] hover:to-[#116958] sm:w-auto"
+            className="btn-tactile inline-flex min-h-[56px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0F5C4D] to-[#157F6B] px-6 text-base font-bold text-white shadow-sm transition-all hover:from-[#0C4D40] hover:to-[#116958] hover:shadow-md sm:w-auto"
           >
             <span>+ Create New Event</span>
           </motion.button>
         </div>
 
-        <section aria-label="Events list" className="mt-8">
+        <section aria-label="Events list" data-tour="events-list" className="mt-8">
           {loadingEvents ? (
             <SkeletonList count={3} />
           ) : fetchError ? (
@@ -445,10 +449,10 @@ export function AdminEventsPage() {
                 return (
                   <motion.article
                     key={eventItem.id}
-                    whileHover={{ y: -3 }}
+                    whileHover={{ y: -4 }}
                     transition={{ type: 'spring', stiffness: 360, damping: 24 }}
                     onClick={() => navigate(`/admin/events/${eventItem.id}`)}
-                    className="animate-card-enter surface-elevated flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl p-5 transition-colors hover:border-[#0F5C4D]/35 sm:p-6"
+                    className="animate-card-enter surface-elevated flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-emerald-950/10 p-5 shadow-sm transition-all duration-200 hover:border-[#0F766E]/45 hover:shadow-[0_14px_34px_-12px_rgba(15,118,110,0.18)] sm:p-6"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-start justify-between gap-3">
