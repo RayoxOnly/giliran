@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
@@ -37,6 +37,16 @@ export interface ReconcileTabProps {
   incidents: Incident[];
   auditLogs: AuditLog[];
   onRefresh: () => Promise<void>;
+}
+
+interface RepresentativeHandoverRow {
+  handover_id: string;
+  claimed_at: string;
+  table_name: string;
+  collector_name: string;
+  recipient_name: string;
+  stub_number: number;
+  code_6: string;
 }
 
 function getDefaultRetentionEndDate(eventDate: string): string {
@@ -110,6 +120,35 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
   const [closing, setClosing] = useState<boolean>(false);
   const [closeError, setCloseError] = useState<string | null>(null);
   const [closeSuccess, setCloseSuccess] = useState<string | null>(null);
+  const [repRows, setRepRows] = useState<RepresentativeHandoverRow[]>([]);
+  const [loadingRepRows, setLoadingRepRows] = useState<boolean>(false);
+  const [repError, setRepError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let cancelled = false;
+
+    const fetchRepresentatives = async () => {
+      setLoadingRepRows(true);
+      setRepError(null);
+      const { data, error } = await supabase.rpc('get_representative_handovers', {
+        p_event_id: event.id,
+      });
+      if (cancelled) return;
+      if (error) {
+        setRepError(error.message);
+        setRepRows([]);
+      } else {
+        setRepRows((data as RepresentativeHandoverRow[]) ?? []);
+      }
+      setLoadingRepRows(false);
+    };
+
+    void fetchRepresentatives();
+    return () => {
+      cancelled = true;
+    };
+  }, [event.id, handovers.length]);
 
   const isClosed = event.status === 'closed';
 
@@ -786,6 +825,59 @@ export const ReconcileTab: React.FC<ReconcileTabProps> = ({
               </div>
             </div>
           </div>
+
+          {representativePickupsCount > 0 && (
+            <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200/80 bg-slate-50 p-4">
+              <h3 className="text-sm font-bold text-slate-800">
+                Representative / Home-Delivery Pickups ({repRows.length})
+              </h3>
+
+              {loadingRepRows ? (
+                <p className="mt-2 text-sm text-slate-500">
+                  Loading representative list...
+                </p>
+              ) : repError ? (
+                <p className="mt-2 text-sm text-red-600">{repError}</p>
+              ) : repRows.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-500">
+                  No representative pickup records found.
+                </p>
+              ) : (
+                <table className="mt-3 w-full text-left text-sm">
+                  <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <tr>
+                      <th className="py-2 pr-4">Time</th>
+                      <th className="py-2 pr-4">Table</th>
+                      <th className="py-2 pr-4">Representative</th>
+                      <th className="py-2 pr-4">Recipient</th>
+                      <th className="py-2">Coupon</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200/70">
+                    {repRows.map((row) => (
+                      <tr key={row.handover_id}>
+                        <td className="py-2 pr-4 whitespace-nowrap text-slate-600">
+                          {formatDateTime(row.claimed_at)}
+                        </td>
+                        <td className="py-2 pr-4 text-slate-700">
+                          {row.table_name}
+                        </td>
+                        <td className="py-2 pr-4 font-semibold text-slate-900">
+                          {row.collector_name}
+                        </td>
+                        <td className="py-2 pr-4 text-slate-700">
+                          {row.recipient_name}
+                        </td>
+                        <td className="py-2 font-mono text-xs text-slate-600">
+                          #{row.stub_number} ({row.code_6})
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Section 3: PII-Free Exports */}
