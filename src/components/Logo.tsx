@@ -32,7 +32,7 @@ export function Logo({ className = '' }: LogoProps) {
           strokeWidth="2"
         />
         <path
-          d="M30 52a10 10 0 0 1 10-10h80a10 10 0 0 1 10 10v16a12 12 0 0 0 0 24v16a10 10 0 0 1-10 10H40a10 10 0 0 1-10-10V92a12 12 0 0 0 0-24V52Z"
+          d="M32 52a10 10 0 0 1 10-10h76a10 10 0 0 1 10 10v16a12 12 0 0 0 0 24v16a10 10 0 0 1-10 10H42a10 10 0 0 1-10-10V92a12 12 0 0 0 0-24V52Z"
           fill="#FFFFFF"
           fillOpacity="0.14"
           stroke="#FFFFFF"
@@ -50,49 +50,28 @@ export function Logo({ className = '' }: LogoProps) {
           strokeLinecap="round"
           strokeDasharray="6 8"
         />
-        <line
-          x1="48"
-          y1="68"
-          x2="78"
-          y2="68"
+        <path
+          d="M52 81.5 62.5 92 82 69.5"
+          fill="none"
           stroke="#FFFFFF"
-          strokeWidth="6"
+          strokeWidth="7.5"
           strokeLinecap="round"
-        />
-        <line
-          x1="48"
-          y1="82"
-          x2="70"
-          y2="82"
-          stroke="#FFFFFF"
-          strokeOpacity="0.72"
-          strokeWidth="5"
-          strokeLinecap="round"
-        />
-        <line
-          x1="48"
-          y1="95"
-          x2="62"
-          y2="95"
-          stroke="#FFFFFF"
-          strokeOpacity="0.45"
-          strokeWidth="5"
-          strokeLinecap="round"
+          strokeLinejoin="round"
         />
         <line
           x1="108"
           y1="68"
-          x2="118"
+          x2="117"
           y2="68"
           stroke="#FFFFFF"
-          strokeOpacity="0.85"
+          strokeOpacity="0.82"
           strokeWidth="4.5"
           strokeLinecap="round"
         />
         <line
           x1="108"
           y1="80"
-          x2="115"
+          x2="114"
           y2="80"
           stroke="#FFFFFF"
           strokeOpacity="0.55"
@@ -102,10 +81,10 @@ export function Logo({ className = '' }: LogoProps) {
         <line
           x1="108"
           y1="92"
-          x2="118"
+          x2="117"
           y2="92"
           stroke="#FFFFFF"
-          strokeOpacity="0.85"
+          strokeOpacity="0.82"
           strokeWidth="4.5"
           strokeLinecap="round"
         />
