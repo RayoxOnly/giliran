@@ -233,7 +233,7 @@ Starting point for Final Day is tag `semifinal-v1`. Planned Final Day tasks:
 | --- | --- |
 | Starting version (commit or tag) | `semifinal-v1` (to be tagged at Code Freeze) |
 | Final version (commit or tag) | `TBD at cutoff` |
-| Changes made during the Final Day session | `TBD` |
+| Changes made during the Final Day session. | `TBD` |
 
 ## Project links
 
