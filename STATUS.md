@@ -1,7 +1,7 @@
 # GILIRAN: Feature Status (Single Source of Truth)
 
-Last updated: 28 Nov 2026, 21:00 WIB | Build: https://giliran.rayox.dev/ (`main`; tag `semifinal-v1` at Sunday Code Freeze)
-Owner: Sebastiano. Cover, proposal, README, web deck, and video quote this file only.
+Last updated: 30 Nov 2026 | Build: https://giliran.rayox.dev/ (`main`; tag `semifinal-v1`)
+Owner: Sebastiano. Proposal, README, web deck, and video quote this file only.
 
 **Definitions:**
 
@@ -42,5 +42,4 @@ Owner: Sebastiano. Cover, proposal, README, web deck, and video quote this file 
 ## Wording Rules
 
 * Do not describe a feature as "Implemented" unless it is marked **Implemented** in this table.
-* **Gate 2 (Sunday, 12:00 WIB):** If a feature has not passed its recorded test by Sunday 12:00 WIB, mark it **In Testing** here first, then cut the claim from the Cover, Proposal, README, Web Deck, and Video script.
-* Never publish demo credentials in public files. Demo credentials are shared with judges via a secure channel.
+* Never publish demo credentials in public files. Judges can self-register a sandbox admin account via Sign Up at `/login` or request demo credentials through the team leader.

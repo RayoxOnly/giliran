@@ -14,9 +14,9 @@
 | Item | Value |
 | --- | --- |
 | URL | https://giliran.rayox.dev/ |
-| Demo admin credentials | Demo credentials are shared with judges via a secure channel. |
+| Judge evaluation access | **No login required** for the live Table 1 scanner and digital ticket links below. For the Event Admin Dashboard, judges can self-register an instant sandbox account via **Sign Up** at https://giliran.rayox.dev/login (built-in synthetic CSV template included), or request pre-populated admin credentials from the team leader via the competition registry. |
 
-The demo account holds **synthetic data only**. Do not enter real recipient data in the demo.
+The demo environment holds **synthetic data only**. Do not enter real recipient data in the demo.
 
 ### Example codes and links (synthetic data)
 
@@ -40,8 +40,8 @@ The demo is shared, so another visitor may already have claimed `S359FR`. If it 
 
 Suggested walkthrough for judges:
 
-1. Sign in at `/login` and open **My Events** (`/admin/events`).
-2. Create an event, import a recipient CSV, and generate coupons.
+1. Sign in or create a sandbox account via **Sign Up** at `/login` and open **My Events** (`/admin/events`).
+2. Create an event, import a recipient CSV (or use the built-in template), and generate coupons.
 3. Open the table scanner (`/desk?t=TABLE_TOKEN`) on a phone and scan or type a coupon code.
 4. Scan the same coupon again, or from a second device, to see the red (already collected) result.
 5. Check stock, representative pick-ups, and the reconciliation report from the admin side.
@@ -81,7 +81,7 @@ Set up -> Plan -> Verify -> Hand over -> Reconcile
 1. **Set up:** the admin creates an event and imports the recipient CSV.
 2. **Plan:** the system proposes arrival waves; the admin assigns tables and prints coupons.
 3. **Verify:** table staff scan or type the code and see **green** (allowed), **red** (already collected), or **yellow** (wrong table). Every result also has a text label, so it never depends on colour alone.
-4. **Hand over:** staff press "Handed over". A PostgreSQL database function (`claim_ticket`) performs the claim atomically, so two devices cannot both succeed. Staff tear off the physical stub.
+4. **Hand over:** staff optionally enter a representative's name and press **"Confirm Handover & Tear Stub"**. A PostgreSQL database function (`claim_ticket`) performs the claim atomically, so two devices cannot both succeed. Staff tear off the physical stub.
 5. **Reconcile:** stubs, the digital ledger (including representative pick-ups), and the physical stock count are compared in one view, with CSV reconciliation export and a printable donor summary.
 
 Exceptions: a lost coupon is reissued and the old token revoked; a representative pick-up records the collector's name (`collector_name`).
@@ -211,7 +211,7 @@ React, Vite, Tailwind CSS, Dexie.js, Supabase (PostgreSQL, Auth, RLS), `qrcode.r
 | Antigravity (Google) | AI coding assistant used across initial prototype scaffolding and semifinal hardening to draft React/TypeScript frontend components, PostgreSQL schema and RPC migrations (`001`–`008`), and the Node.js parallel load-test script based on the team's workflow and schema specifications. Rayhan reviewed, tested in staging, and deployed all SQL migrations and RLS policies; Ardhika and Adhika reviewed, edited, and verified all frontend screens and test scripts. |
 | Claude (Anthropic) & ChatGPT (OpenAI) | Used to structure proposal sections, copy-edit English prose, format test templates, and run rubric/consistency audits against the handbook and abstract. The team supplied all survey data, interview notes, stopwatch measurements, and design decisions, and reviewed every line. |
 
-GILIRAN itself contains no AI features inside the product. Identical AI assistance disclosure is published in the semifinal proposal (§7.3).
+GILIRAN itself contains no AI features inside the product. Identical AI assistance disclosure is published in the semifinal proposal (§7.2).
 
 ## Team contributions
 
@@ -231,9 +231,9 @@ Starting point for Final Day is tag `semifinal-v1`. Planned Final Day tasks:
 
 | Item | Value |
 | --- | --- |
-| Starting version (commit or tag) | `semifinal-v1` (to be tagged at Code Freeze) |
+| Starting version (commit or tag) | `semifinal-v1` (Semifinal freeze tag on `main`) |
 | Final version (commit or tag) | `TBD at cutoff` |
-| Changes made during the Final Day session. | `TBD` |
+| Changes made during the Final Day session | `TBD` |
 
 ## Project links
 
