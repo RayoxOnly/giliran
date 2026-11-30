@@ -24,13 +24,13 @@ The scanner link below opens **Table 1** and needs no login.
 
 | Item | Value | What you should see |
 | --- | --- | --- |
-| Table scanner (Table 1) | https://giliran.rayox.dev/desk?t=95313e612db977c1edb66d948031441e | Scanner screen with stock and handed-over counters |
-| Unclaimed coupon code | `S359FR` | Green: hand-over allowed |
-| Already claimed coupon code | `M29MHN` | Red: already claimed, with time and table |
-| Coupon of another table | `8BRDWY` | Yellow: wrong table, shows the correct table |
-| Example digital ticket | https://giliran.rayox.dev/ticket?t=2223e1c64efcfa02da929b3064ddf214 | Public ticket with QR code, pickup code, group, wave time, and table |
+| Table scanner (Table 1) | https://giliran.rayox.dev/desk?t=069b167742fed81d6ecb7e7d2b94e33b | Scanner screen with stock and handed-over counters |
+| Unclaimed coupon codes | `XGY8YC` (backup: `2DCKME`) | Green: hand-over allowed |
+| Already claimed coupon code | `ZDWQ74` | Red: already claimed, with time and table |
+| Coupon of another table | `D2VNZR` | Yellow: wrong table, shows the correct table |
+| Example digital ticket | https://giliran.rayox.dev/ticket?t=ddd977cc5967fd911017cabf828ac3cf | Public ticket with QR code, pickup code, group, wave time, and table |
 
-The demo is shared, so another visitor may already have claimed `S359FR`. If it shows red, open the **Coupons** tab of the event in the admin area and pick another unclaimed coupon.
+The demo is shared, so another visitor may already have claimed `XGY8YC` or `2DCKME`. If both show red, create an instant sandbox admin account via **Sign Up** at `/login` (built-in CSV template included) or pick another unclaimed coupon from the **Coupons** tab.
 
 ### Demo event
 
