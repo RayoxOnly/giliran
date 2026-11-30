@@ -14,23 +14,23 @@
 | Item | Value |
 | --- | --- |
 | URL | https://giliran.rayox.dev/ |
-| Judge evaluation access | **No login required** for the live Table 1 scanner and digital ticket links below. For the Event Admin Dashboard, judges can self-register an instant sandbox account via **Sign Up** at https://giliran.rayox.dev/login (built-in synthetic CSV template included), or request pre-populated admin credentials from the team leader via the competition registry. |
+| Judge evaluation access | **No login required** for the live Table 1 scanner (`Qurban Demo`) and digital ticket links below. For the Event Admin Dashboard, judges can self-register an **instant** sandbox account (no email confirmation required) via **Sign Up** at https://giliran.rayox.dev/login (built-in synthetic CSV template included). |
 
 The demo environment holds **synthetic data only**. Do not enter real recipient data in the demo.
 
-### Example codes and links (synthetic data)
+### Example codes and links (synthetic data — `Qurban Demo`)
 
-The scanner link below opens **Table 1** and needs no login.
+The scanner link below opens **Table 1** of the active `Qurban Demo` event and needs no login. *(Proposal Fig. 2 and the semifinal video showcase a separate synthetic `Zakat Demo` batch.)*
 
 | Item | Value | What you should see |
 | --- | --- | --- |
 | Table scanner (Table 1) | https://giliran.rayox.dev/desk?t=069b167742fed81d6ecb7e7d2b94e33b | Scanner screen with stock and handed-over counters |
-| Unclaimed coupon codes | `XGY8YC` (backup: `2DCKME`) | Green: hand-over allowed |
+| Unclaimed coupon codes (15 available) | `XGY8YC`, `2DCKME`, `TAY3PG`, `NAS483`, `NZAF3A`, `KDMVDZ`, `KDJBVT`, `57FNYZ`, `H2YCJA`, `4XKP2Y`, `VEWMBH`, `3EUHH9`, `4S7567`, `9TCCY3`, `ZG384G` | Green: hand-over allowed |
 | Already claimed coupon code | `ZDWQ74` | Red: already claimed, with time and table |
 | Coupon of another table | `D2VNZR` | Yellow: wrong table, shows the correct table |
 | Example digital ticket | https://giliran.rayox.dev/ticket?t=ddd977cc5967fd911017cabf828ac3cf | Public ticket with QR code, pickup code, group, wave time, and table |
 
-The demo is shared, so another visitor may already have claimed `XGY8YC` or `2DCKME`. If both show red, create an instant sandbox admin account via **Sign Up** at `/login` (built-in CSV template included) or pick another unclaimed coupon from the **Coupons** tab.
+The demo is shared across judges, so pick any code from the 15 unclaimed codes above. If a code has already been tested by another judge, simply try the next code or create an instant sandbox admin account via **Sign Up** at `/login` (no email confirmation required; built-in synthetic CSV template included).
 
 ### Demo event
 
@@ -54,12 +54,12 @@ This table mirrors [`STATUS.md`](./STATUS.md) (single source of truth). **Implem
 | --- | --- | --- |
 | F1 | Event setup and CSV import (duplicate and empty-row checks) | **Implemented** |
 | F2 | Arrival waves and table assignment | **Implemented** |
-| F3 | Coupon generation (QR token via `qrcode.react`, 6-character code, tear-off stub sheet) | **Implemented** |
+| F3 | Coupon generation (QR token via `qrcode.react`, 6-character code, tear-off stub sheet, optional client-side `wa.me` pass link) | **Implemented** |
 | F4 | Table scanner (`html5-qrcode`) with green, red, and yellow results + text labels & rate-limit (`006`) | **Implemented** |
-| F5 | Atomic one-time hand-over with append-only ledger (`007`), recorded representative pick-up (`008`), incidents, and audit logs (named staff per session planned for Final Day) | **Implemented** |
+| F5 | Atomic one-time hand-over with append-only ledger (`007`), recorded representative pick-up (`collector_name`), incidents, and audit logs (named staff per session planned for Final Day) | **Implemented** |
 | F6 | Live stock and dashboard | **Implemented** |
 | F7 | Lost-coupon reissue and token revocation | **Implemented** |
-| F8 | Three-way reconciliation with CSV export, representative list, and printable donor summary (no automatic PDF export) | **Implemented** |
+| F8 | Three-way reconciliation with CSV export, representative pick-up list (`008`), and printable donor summary (no automatic PDF export) | **Implemented** |
 | F9 | Offline table snapshots and sync queue (8/9 cross-device steps passed; see Known Limitations) | **In Testing** |
 
 ## Pages
@@ -197,7 +197,8 @@ Real-event queue-time improvements remain **unmeasured in live community deploym
 
 - Only minimal organizer-provided fields (`name`, `group_id`, optional `phone` and `family_size`) are collected; no identity-card numbers or images.
 - Access is limited by role and event through row-level security; data is sent over HTTPS.
-- Organizers can close events with data retention controls (`close_event_with_retention` mode `anonymize` replaces names with `Recipient #001`, clears phone numbers, and revokes all desk links).
+- Organizers can close events with data retention controls (`close_event_with_retention` mode `anonymize` replaces `recipients.name` with `Recipient #001`, clears `phone`, and revokes all desk links).
+- **Residual privacy limit:** `handovers.collector_name` is currently retained unmasked because `handovers` is append-only (identical to Proposal §6.3).
 - Demonstrations use synthetic data. Real use requires the organizer's own consent and notice.
 
 ## Third-party resources
@@ -211,28 +212,29 @@ React, Vite, Tailwind CSS, Dexie.js, Supabase (PostgreSQL, Auth, RLS), `qrcode.r
 | Antigravity (Google) | AI coding assistant used across initial prototype scaffolding and semifinal hardening to draft React/TypeScript frontend components, PostgreSQL schema and RPC migrations (`001`–`008`), and the Node.js parallel load-test script based on the team's workflow and schema specifications. Rayhan reviewed, tested in staging, and deployed all SQL migrations and RLS policies; Ardhika and Adhika reviewed, edited, and verified all frontend screens and test scripts. |
 | Claude (Anthropic) & ChatGPT (OpenAI) | Used to structure proposal sections, copy-edit English prose, format test templates, and run rubric/consistency audits against the handbook and abstract. The team supplied all survey data, interview notes, stopwatch measurements, and design decisions, and reviewed every line. |
 
-GILIRAN itself contains no AI features inside the product. Identical AI assistance disclosure is published in the semifinal proposal (§7.2).
+**Note on 10 November abstract:** Our abstract statement "We do not plan to use AI" referred solely to product features (GILIRAN contains no AI features inside the product); during development and documentation, the team used AI coding and writing assistants as disclosed above. Identical AI assistance disclosure is published in the semifinal proposal (§7.2).
 
 ## Team contributions
 
 | Member | Role | Contribution |
 | --- | --- | --- |
-| Adhika Ilman Nurhury (leader) | Project lead, proposal, video, workflow | Leads the project, writes the proposal with Sebastiano, produces the team video, designs the workflow, supports coding & parallel load testing |
-| Sebastiano Van Mora Hasugian | Proposal and documentation | Co-writes the proposal, maintains `STATUS.md`, references, competitive research, and documentation |
-| Rayhan Anda Zirfa | Backend | Database schema, row-level security, atomic claim function, append-only ledger hardening (`006`–`008`), reconciliation logic |
-| Ardhika Raditya | Frontend & QA | Admin screens, table scanner, green/red/yellow feedback, cross-device offline & usability testing, screenshots |
+| Adhika Ilman Nurhury (leader) | Project lead, proposal, video, workflow | Leads the project, designed the 5-stage workflow, co-wrote the proposal with Sebastiano, produces the team video, reviewed UI updates, and specified/executed the 500-call staging load test (script drafted with Antigravity) |
+| Sebastiano Van Mora Hasugian | Proposal and documentation | Co-wrote the proposal, maintains `STATUS.md`, references, competitive research, test-log traceability, and Final Day audit QA |
+| Rayhan Anda Zirfa | Backend | Specified PostgreSQL schema and RLS model; reviewed, tested in staging, and deployed migrations `001`–`008` (drafted with Antigravity: atomic `claim_ticket`, rate limit, append-only ledger, representative RPC) |
+| Ardhika Raditya | Frontend & QA | Built, reviewed, and refined admin screens, table scanner, green/red/yellow feedback, cross-device offline & usability testing, screenshots |
 
 ## Versions & Final Day plan
 
-Starting point for Final Day is tag `semifinal-v1`. Planned Final Day tasks:
+Tag `semifinal-v1` marks the **Semifinal submission freeze**. Following the 7–16 Dec product improvement sprint (offline Step 5 fix, automated cross-owner RLS test, 500-ticket scale test, counterbalanced ≥30-participant simulation), the **Final Day starting commit/tag** will be recorded at Final Day check-in before completing the 3 planned Final Day tasks:
 1. Named staff attribution per session in the `handovers` ledger.
 2. Read-only auditor/donor link without PII.
-3. Admin offline conflict resolution screen.
+3. Admin offline conflict resolution screen (cut-line).
 
 | Item | Value |
 | --- | --- |
-| Starting version (commit or tag) | `semifinal-v1` (Semifinal freeze tag on `main`) |
-| Final version (commit or tag) | `TBD at cutoff` |
+| Semifinal freeze tag | `semifinal-v1` (on `main`) |
+| Final Day starting commit/tag | `TBD at Final Day check-in (post 7–16 Dec sprint)` |
+| Final version (commit or tag) | `TBD at Final Day cutoff` |
 | Changes made during the Final Day session | `TBD` |
 
 ## Project links
